@@ -19,10 +19,10 @@ public sealed class GameOptions
 
     public IReadOnlyDictionary<string, string> Values { get; }
 
-    /// <summary>"Benutzerdefinierte Inhalte und Mods aktivieren" (stored inverted as modsdisabled).</summary>
+    /// <summary>"Enable Custom Content and Mods" (stored inverted as modsdisabled).</summary>
     public bool? ModsEnabled => Flag(ModsDisabledKey) is { } disabled ? !disabled : null;
 
-    /// <summary>"Skript-Mods erlaubt".</summary>
+    /// <summary>"Script mods allowed".</summary>
     public bool? ScriptModsEnabled => Flag(ScriptModsEnabledKey);
 
     /// <summary>The list of installed CC shown at game start (slows down loading).</summary>

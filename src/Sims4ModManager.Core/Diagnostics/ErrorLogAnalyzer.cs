@@ -126,14 +126,14 @@ public static class ErrorLogAnalyzer
         {
             string category = WebUtility.HtmlDecode(Tag(report, "categoryid") ?? "").Trim();
             string details = kind == ErrorLogKind.Crash
-                ? L.T("Das Spiel ist abgestürzt. Der Bericht enthält nur Speicheradressen – ein verursachender Mod lässt sich daraus nicht ablesen. ") +
-                  L.T("Häufige Ursachen: veraltete Skript-Mods, beschädigte Packages, Grafiktreiber. Der 50/50-Assistent hilft beim Eingrenzen.") +
+                ? L.T("The game crashed. The report only contains memory addresses – the mod responsible cannot be read from it. ") +
+                  L.T("Common causes: outdated script mods, damaged packages, graphics drivers. The 50/50 assistant helps narrow it down.") +
                   CrashSeparator + CleanDetails(Regex.Replace(report, "<[^>]+>", "\n"))
                 : CleanDetails(Tag(report, "desyncdata") ?? "");
             string? build = Tag(report, "buildsignature");
             string? version = build is null ? null : VersionPattern.Match(build) is { Success: true } m ? m.Value : null;
 
-            yield return Build(file, kind, category.Length > 0 ? category : L.T("(unbekannt)"), details, version,
+            yield return Build(file, kind, category.Length > 0 ? category : L.T("(unknown)"), details, version,
                 ParseDate(Tag(report, "createtime")), currentVersion, moduleIndex, mods);
         }
     }
@@ -193,7 +193,7 @@ public static class ErrorLogAnalyzer
                 int before = suspects.Count;
                 foreach (var mod in mods)
                     foreach (var f in mod.Files.Where(f => string.Equals(ModFileNaming.GetEffectiveFileName(Path.GetFileName(f.AbsolutePath)), archive, StringComparison.OrdinalIgnoreCase)))
-                        suspects.Add(new ErrorSuspect(mod, f, L.F("Im Fehlerbericht steht der Pfad „{0}“.", archive)));
+                        suspects.Add(new ErrorSuspect(mod, f, L.F("The error report contains the path “{0}”.", archive)));
                 if (suspects.Count == before)
                     missing.Add(archive);
             }
@@ -211,7 +211,7 @@ public static class ErrorLogAnalyzer
             if (!moduleIndex.TryGetValue(module, out var owners))
                 continue;
             foreach (var (mod, file) in owners)
-                suspects.Add(new ErrorSuspect(mod, file, L.F("Das Python-Modul „{0}“ aus dem Fehler stammt aus diesem Skript-Mod.", module)));
+                suspects.Add(new ErrorSuspect(mod, file, L.F("The Python module “{0}” from the error comes from this script mod.", module)));
         }
 
         return (hints.Distinct().Where(moduleIndex.ContainsKey).ToList(),

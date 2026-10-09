@@ -24,7 +24,7 @@ public static class ConflictDetector
 {
     private sealed record Occurrence<T>(ModEntry Mod, ModFileInfo File, T Item);
 
-    public static ConflictReport FindConflicts(IEnumerable<ModEntry> mods, ResourceHasher? hasher = null)
+    public static ConflictReport FindConflicts(IEnumerable<ModEntry> mods, ResourceHasher? hasher = null, CancellationToken cancel = default)
     {
         hasher ??= DbpfReader.TryHashResources;
 
@@ -36,6 +36,7 @@ public static class ConflictDetector
         // its enabled files in-game and can therefore conflict.
         foreach (var mod in mods)
         {
+            cancel.ThrowIfCancellationRequested();
             foreach (var file in mod.Files.Where(f => f.IsEnabled))
             {
                 if (file.IsUnreadable)
@@ -60,7 +61,7 @@ public static class ConflictDetector
         var resourceCandidates = resourceOccurrences.Where(kv => SpansMultipleMods(kv.Value)).ToList();
         var scriptCandidates = scriptOccurrences.Where(kv => SpansMultipleMods(kv.Value)).ToList();
 
-        var differingKeys = FindDifferingResources(resourceCandidates, hasher);
+        var differingKeys = FindDifferingResources(resourceCandidates, hasher, cancel);
 
         var conflicts = new List<(ConflictItem Item, IReadOnlyList<ModEntry> Mods)>();
         int ignoredIdentical = 0;
@@ -175,7 +176,7 @@ public static class ConflictDetector
     /// 3. Only if those differ, decompress and compare again (same content, compressed differently).
     /// </summary>
     private static HashSet<ResourceKey> FindDifferingResources(
-        List<KeyValuePair<ResourceKey, List<Occurrence<PackageResource>>>> candidates, ResourceHasher hasher)
+        List<KeyValuePair<ResourceKey, List<Occurrence<PackageResource>>>> candidates, ResourceHasher hasher, CancellationToken cancel)
     {
         var differing = new HashSet<ResourceKey>();
 
@@ -189,12 +190,12 @@ public static class ConflictDetector
                 differing.Add(candidate.Key);
         }
 
-        var storedHashes = ComputeFingerprints(sameSize.SelectMany(kv => kv.Value), hasher, decompress: false);
+        var storedHashes = ComputeFingerprints(sameSize.SelectMany(kv => kv.Value), hasher, decompress: false, cancel);
         var storedDiffers = sameSize
             .Where(kv => !AllIdentical(kv.Value.Select(o => storedHashes.GetValueOrDefault((o.File.AbsolutePath, o.Item)))))
             .ToList();
 
-        var contentHashes = ComputeFingerprints(storedDiffers.SelectMany(kv => kv.Value), hasher, decompress: true);
+        var contentHashes = ComputeFingerprints(storedDiffers.SelectMany(kv => kv.Value), hasher, decompress: true, cancel);
         foreach (var (key, occurrences) in storedDiffers)
         {
             if (!AllIdentical(occurrences.Select(o => contentHashes.GetValueOrDefault((o.File.AbsolutePath, o.Item)))))
@@ -206,7 +207,7 @@ public static class ConflictDetector
 
     /// <summary>Hashes all given resources, opening each package file once and processing files in parallel.</summary>
     private static ConcurrentDictionary<(string Path, PackageResource Resource), string?> ComputeFingerprints(
-        IEnumerable<Occurrence<PackageResource>> occurrences, ResourceHasher hasher, bool decompress)
+        IEnumerable<Occurrence<PackageResource>> occurrences, ResourceHasher hasher, bool decompress, CancellationToken cancel)
     {
         var result = new ConcurrentDictionary<(string, PackageResource), string?>();
 
@@ -215,7 +216,8 @@ public static class ConflictDetector
             .Select(g => (Path: g.Key, Resources: g.Distinct().ToList()))
             .ToList();
 
-        Parallel.ForEach(byFile, file =>
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 4), CancellationToken = cancel };
+        Parallel.ForEach(byFile, options, file =>
         {
             var hashes = hasher(file.Path, file.Resources, decompress);
             foreach (var resource in file.Resources)

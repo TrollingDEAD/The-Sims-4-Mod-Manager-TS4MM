@@ -17,14 +17,38 @@ public partial class App : Application
     /// uninstall hooks and exits early for them) before any window is created. App.xaml is a Page, not an
     /// ApplicationDefinition (see the .csproj), so the SDK no longer generates its own Main().
     /// </summary>
+    private const string InstanceMutexName = @"LocalSims4ModManager.SingleInstance";
+
     [STAThread]
     public static void Main(string[] args)
     {
         VelopackApp.Build().Run();
-        var app = new App();
-        app.InitializeComponent();
-        app.Run();
+
+        // Single instance. A restart (Process.Start before Shutdown) briefly overlaps with the old process,
+        // so wait a few seconds for its mutex before giving up.
+        using var instanceMutex = new Mutex(initiallyOwned: true, InstanceMutexName, out bool createdNew);
+        bool owned = createdNew;
+        if (!owned)
+        {
+            try { owned = instanceMutex.WaitOne(TimeSpan.FromSeconds(8)); }
+            catch (AbandonedMutexException) { owned = true; } // previous instance crashed: we own it now
+        }
+        if (!owned)
+            return; // already running
+        try
+        {
+            var app = new App();
+            app.InitializeComponent();
+            app.Run();
+        }
+        finally
+        {
+            try { instanceMutex.ReleaseMutex(); }
+            catch (ApplicationException) { /* not owned */ }
+        }
     }
+
+    private SplashWindow? _splash;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -32,6 +56,24 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log(args.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, args) => { Log(args.Exception); args.SetObserved(); };
 
+        try
+        {
+            await StartAsync(e);
+        }
+        catch (Exception ex)
+        {
+            Log(ex);
+            try { _splash?.Close(); } catch (InvalidOperationException) { }
+            MessageBox.Show(
+                L.F("An unexpected error occurred:{0}{1}{2}{3}", Environment.NewLine, ex.Message, Environment.NewLine, Environment.NewLine) +
+                L.F("Details: {0}", ErrorLogPath),
+                L.T("Sims 4 Mod Manager"), MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+        }
+    }
+
+    private async Task StartAsync(StartupEventArgs e)
+    {
         // Fallback for broken graphics drivers: S4MM_SOFTWARE_RENDERING=1 renders without the GPU.
         if (Environment.GetEnvironmentVariable("S4MM_SOFTWARE_RENDERING") == "1")
             System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
@@ -49,7 +91,7 @@ public partial class App : Application
         // A brief splash covers the moment before MainWindow can appear (its own resources loading,
         // etc.); the mod scan itself runs on a background thread (MainViewModel.RescanModsForStartupAsync)
         // rather than blocking this construction, so MainWindow shows almost immediately.
-        var splash = new SplashWindow();
+        var splash = _splash = new SplashWindow();
         splash.Show();
         await Dispatcher.Yield(DispatcherPriority.Render);
 
@@ -57,13 +99,14 @@ public partial class App : Application
         MainWindow = main; // splash was shown first and would otherwise become the app's MainWindow
         main.Show();
         splash.Close();
+        _splash = null;
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Log(e.Exception);
         MessageBox.Show(
-            L.F("Ein unerwarteter Fehler ist aufgetreten:{0}{1}{2}{3}", Environment.NewLine, e.Exception.Message, Environment.NewLine, Environment.NewLine) +
+            L.F("An unexpected error occurred:{0}{1}{2}{3}", Environment.NewLine, e.Exception.Message, Environment.NewLine, Environment.NewLine) +
             L.F("Details: {0}", ErrorLogPath),
             L.T("Sims 4 Mod Manager"), MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
@@ -76,11 +119,24 @@ public partial class App : Application
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(ErrorLogPath)!);
+            RotateLogIfLarge();
             File.AppendAllText(ErrorLogPath, $"[{DateTime.Now:u}] {exception}{Environment.NewLine}{Environment.NewLine}");
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Nothing sensible left to do.
         }
+    }
+
+    /// <summary>Keeps error.log from growing without bound: above 1 MB it becomes error.log.1 (one generation).</summary>
+    private static void RotateLogIfLarge()
+    {
+        var info = new FileInfo(ErrorLogPath);
+        if (!info.Exists || info.Length <= 1024 * 1024)
+            return;
+        string old = ErrorLogPath + ".1";
+        if (File.Exists(old))
+            File.Delete(old);
+        File.Move(ErrorLogPath, old);
     }
 }

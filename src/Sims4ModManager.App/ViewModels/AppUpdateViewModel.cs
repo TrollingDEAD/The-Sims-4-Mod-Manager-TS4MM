@@ -36,8 +36,8 @@ public partial class AppUpdateViewModel : ObservableObject
     public string NextChannelLabel => IncludePrereleases ? L.T("Stable") : L.T("Beta");
 
     public string ChannelToggleTooltip => IncludePrereleases
-        ? L.T("Beta-Updates (Vorabversionen) sind aktiv. Klicken, um zu stabilen Updates zu wechseln.")
-        : L.T("Stabile Updates sind aktiv. Klicken, um auch Beta-Updates (Vorabversionen) zu erhalten.");
+        ? L.T("Beta updates (pre-releases) are on. Click to switch to stable updates.")
+        : L.T("Stable updates are on. Click to also receive beta updates (pre-releases).");
 
     partial void OnIncludePrereleasesChanged(bool value)
     {
@@ -50,8 +50,13 @@ public partial class AppUpdateViewModel : ObservableObject
         _ = CheckAsync();
     }
 
-    [RelayCommand]
-    private void ToggleChannel() => IncludePrereleases = !IncludePrereleases;
+    /// <summary>The channel cannot change while an update downloads (the pending update belongs to the old channel).</summary>
+    [RelayCommand(CanExecute = nameof(CanRunAction))]
+    private void ToggleChannel()
+    {
+        if (!IsDownloading)
+            IncludePrereleases = !IncludePrereleases;
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActionLabel))]
@@ -60,6 +65,7 @@ public partial class AppUpdateViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActionLabel))]
     [NotifyCanExecuteChangedFor(nameof(RunActionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleChannelCommand))]
     private bool isDownloading;
 
     [ObservableProperty]
@@ -76,29 +82,35 @@ public partial class AppUpdateViewModel : ObservableObject
 
     /// <summary>Label of the title-bar update button; its meaning depends on the current step.</summary>
     public string ActionLabel =>
-        IsReadyToInstall ? L.T("Neu starten & installieren")
-        : IsDownloading ? L.F("Wird heruntergeladen … {0}%", DownloadProgress)
-        : L.F("Update {0} verfügbar", LatestVersion);
+        IsReadyToInstall ? L.T("Restart & install")
+        : IsDownloading ? L.F("Downloading … {0}%", DownloadProgress)
+        : L.F("Update {0} available", LatestVersion);
 
     /// <summary>Checks for an update in the background; call once shortly after startup.</summary>
     public async Task CheckAsync()
     {
-        if (!_manager.IsInstalled)
+        var manager = _manager;
+        if (!manager.IsInstalled)
             return;
+        UpdateInfo? found;
         try
         {
-            _pending = await _manager.CheckForUpdatesAsync();
+            found = await manager.CheckForUpdatesAsync();
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException)
+        catch (Exception ex)
         {
+            // Fire-and-forget caller: nothing may escape as an unobserved exception.
             App.Log(ex);
             return;
         }
+        if (!ReferenceEquals(manager, _manager) || IsDownloading)
+            return; // the channel changed meanwhile: this result belongs to the old channel
+        _pending = found;
         if (_pending is null)
             return;
         LatestVersion = "v" + _pending.TargetFullRelease.Version;
         IsAvailable = true;
-        _main.ShowToast(L.F("Update {0} verfügbar.", LatestVersion), ToastKind.Info);
+        _main.ShowToast(L.F("Update {0} available.", LatestVersion), ToastKind.Info);
     }
 
     /// <summary>Downloads the pending update, then (once clicked again) applies it and restarts.</summary>
@@ -116,13 +128,15 @@ public partial class AppUpdateViewModel : ObservableObject
         IsDownloading = true;
         try
         {
-            await _manager.DownloadUpdatesAsync(_pending, p => DownloadProgress = p);
-            IsReadyToInstall = true;
+            var manager = _manager;
+            var pending = _pending;
+            await manager.DownloadUpdatesAsync(pending, p => DownloadProgress = p);
+            IsReadyToInstall = ReferenceEquals(manager, _manager) && ReferenceEquals(pending, _pending);
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException)
+        catch (Exception ex)
         {
             App.Log(ex);
-            _main.StatusMessage = L.T("Update konnte nicht heruntergeladen werden.");
+            _main.StatusMessage = L.T("The update could not be downloaded.");
         }
         finally
         {

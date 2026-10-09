@@ -14,7 +14,7 @@ namespace Sims4ModManager.App.ViewModels;
 /// <summary>
 /// The "Browse" sub-tab of "CurseForge": search/browse the Sims 4 catalog and install with one
 /// click. Required and optional dependencies are installed automatically alongside the mod, and the
-/// result is sorted into its category/creator folder the same way a manual "Sortieren" pass would -
+/// result is sorted into its category/creator folder the same way a manual "Sort" pass would -
 /// install + dependencies + sort all undo as a single History entry. Shares the API key entered on
 /// the "Updates" sub-tab (<see cref="UpdatesViewModel.CreateClient"/>) rather than asking twice.
 /// </summary>
@@ -36,13 +36,13 @@ public partial class BrowseViewModel : ObservableObject
         _main = main;
         _dialogs = dialogs;
 
-        CategoryOptions.Add(new BrowseCategoryOption(null, L.T("Alle Kategorien")));
+        CategoryOptions.Add(new BrowseCategoryOption(null, L.T("All categories")));
         SelectedCategory = CategoryOptions[0];
         SortChoices = new[]
         {
-            new BrowseSortOption(CurseForgeClient.SortField.Featured, L.T("Empfohlen")),
-            new BrowseSortOption(CurseForgeClient.SortField.Popularity, L.T("Beliebtheit")),
-            new BrowseSortOption(CurseForgeClient.SortField.LastUpdated, L.T("Zuletzt aktualisiert")),
+            new BrowseSortOption(CurseForgeClient.SortField.Featured, L.T("Featured")),
+            new BrowseSortOption(CurseForgeClient.SortField.Popularity, L.T("Popularity")),
+            new BrowseSortOption(CurseForgeClient.SortField.LastUpdated, L.T("Last updated")),
             new BrowseSortOption(CurseForgeClient.SortField.Name, L.T("Name"))
         };
         SelectedSort = SortChoices[0];
@@ -116,7 +116,7 @@ public partial class BrowseViewModel : ObservableObject
         Results.Clear();
         _nextIndex = 0;
         IsBusy = true;
-        BusyText = L.T("Wird gesucht …");
+        BusyText = L.T("Searching …");
         try
         {
             var (mods, total) = await client.SearchModsAsync(
@@ -128,7 +128,7 @@ public partial class BrowseViewModel : ObservableObject
             foreach (var mod in mods)
                 Results.Add(new BrowseModTileViewModel(mod));
             HasMore = _nextIndex < _totalCount;
-            Summary = _totalCount == 0 ? L.T("Keine Treffer – Suchbegriff oder Kategorie ändern.") : L.F("{0} von {1} Projekt(en)", Results.Count, _totalCount);
+            Summary = _totalCount == 0 ? L.T("No results – change the search term or category.") : L.F("{0} of {1} project(s)", Results.Count, _totalCount);
         }
         catch (CurseForgeException ex)
         {
@@ -159,7 +159,7 @@ public partial class BrowseViewModel : ObservableObject
             foreach (var mod in mods)
                 Results.Add(new BrowseModTileViewModel(mod));
             HasMore = _nextIndex < _totalCount;
-            Summary = L.F("{0} von {1} Projekt(en)", Results.Count, _totalCount);
+            Summary = L.F("{0} of {1} project(s)", Results.Count, _totalCount);
         }
         catch (CurseForgeException ex)
         {
@@ -184,20 +184,20 @@ public partial class BrowseViewModel : ObservableObject
 
         if (CurseForgeDependencyResolver.PickBestFile(vm.Model.LatestFiles) is not { } rootFile)
         {
-            await _dialogs.ShowAsync(L.T("Installieren"), L.T("Für dieses Projekt gibt es keine passende Datei."));
+            await _dialogs.ShowAsync(L.T("Install"), L.T("There's no matching file for this project."));
             return;
         }
 
         IsBusy = true;
-        BusyText = L.T("Abhängigkeiten werden ermittelt …");
+        BusyText = L.T("Determining dependencies …");
         var downloaded = new List<(string Path, string FileName)>();
         try
         {
             var (chain, blocked) = await CurseForgeDependencyResolver.ResolveAsync(client, new[] { (vm.Model, rootFile) });
             if (blocked.Count > 0)
             {
-                await _dialogs.ShowAsync(L.T("Installieren"),
-                    L.F("„{0}“ erlaubt Downloads nur auf der CurseForge-Seite und lässt sich deshalb nicht automatisch installieren. Der Vorgang wird abgebrochen.",
+                await _dialogs.ShowAsync(L.T("Install"),
+                    L.F("“{0}” only allows downloads on the CurseForge website and can't be installed automatically. The operation is cancelled.",
                         string.Join(", ", blocked.Select(m => m.Name))));
                 return;
             }
@@ -206,14 +206,14 @@ public partial class BrowseViewModel : ObservableObject
                 .Select(f => Path.GetFileName(ModFileNaming.ToEnabledPath(f.AbsolutePath)))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (existingNames.Contains(rootFile.FileName) &&
-                !await _dialogs.ConfirmAsync(L.T("Installieren"),
-                    L.F("„{0}“ scheint schon installiert zu sein ({1}). Trotzdem installieren?", vm.Name, rootFile.FileName), L.T("Installieren")))
+                !await _dialogs.ConfirmAsync(L.T("Install"),
+                    L.F("“{0}” appears to already be installed ({1}). Install anyway?", vm.Name, rootFile.FileName), L.T("Install")))
                 return;
 
             var toDownload = chain.Where(c => c.IsRoot || !existingNames.Contains(c.File.FileName)).ToList();
             int skippedCount = chain.Count - toDownload.Count;
 
-            BusyText = L.T("Wird heruntergeladen …");
+            BusyText = L.T("Downloading …");
             foreach (var item in toDownload)
             {
                 string? url = item.File.DownloadUrl ?? await client.GetDownloadUrlAsync(item.ModId, item.File.Id);
@@ -221,14 +221,14 @@ public partial class BrowseViewModel : ObservableObject
                     continue; // AllowModDistribution already screened out blocked projects above.
                 string temp = Path.Combine(Path.GetTempPath(), "Sims4ModManager", "cfbrowse-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(Path.GetDirectoryName(temp)!);
-                await client.DownloadAsync(url, temp);
+                await client.DownloadAsync(url, temp, expected: item.File);
                 downloaded.Add((temp, item.File.FileName));
             }
 
-            BusyText = L.T("Wird installiert und einsortiert …");
+            BusyText = L.T("Installing and sorting …");
             string description = chain.Count > 1
-                ? L.F("Installiert: {0} (+{1} Abhängigkeit(en))", vm.Name, chain.Count - 1)
-                : L.F("Installiert: {0}", vm.Name);
+                ? L.F("Installed: {0} (+{1} dependencies)", vm.Name, chain.Count - 1)
+                : L.F("Installed: {0}", vm.Name);
             var (installedCount, sortedCount) = await Task.Run(() =>
             {
                 using var recorder = _main.Journal.Begin(description);
@@ -258,17 +258,17 @@ public partial class BrowseViewModel : ObservableObject
 
             _main.AfterChange();
             string toast = chain.Count > 1
-                ? L.F("„{0}“ installiert (+{1} Abhängigkeit(en)).", vm.Name, chain.Count - 1)
-                : L.F("„{0}“ installiert.", vm.Name);
+                ? L.F("“{0}” installed (+{1} dependencies).", vm.Name, chain.Count - 1)
+                : L.F("“{0}” installed.", vm.Name);
             if (sortedCount > 0)
-                toast += " " + L.T("Einsortiert.");
+                toast += " " + L.T("Sorted.");
             if (skippedCount > 0)
-                toast += " " + L.F("{0} Abhängigkeit(en) war(en) schon vorhanden.", skippedCount);
+                toast += " " + L.F("{0} dependencies were already present.", skippedCount);
             _main.ShowToast(toast + " " + MainViewModel.UndoHint, ToastKind.Success);
         }
         catch (Exception ex) when (ex is CurseForgeException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            await _dialogs.ShowAsync(L.T("Installieren"), ex.Message);
+            await _dialogs.ShowAsync(L.T("Install"), ex.Message);
         }
         finally
         {

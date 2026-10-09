@@ -10,7 +10,7 @@ using Sims4ModManager.Core.Models;
 
 namespace Sims4ModManager.App.ViewModels;
 
-/// <summary>The "Speicherplatz" tab: where the space in the Mods folder goes.</summary>
+/// <summary>The "Storage" tab: where the space in the Mods folder goes.</summary>
 public partial class StorageViewModel : ObservableObject
 {
     private readonly MainViewModel _main;
@@ -42,7 +42,7 @@ public partial class StorageViewModel : ObservableObject
         var categories = mods.ToDictionary(m => m, _main.Catalog.CategoryLabelOf);
         var creators = mods.ToDictionary(m => m, _main.Catalog.CreatorOf);
         IsBusy = true;
-        DuplicatesLabel = L.T("wird berechnet …");
+        DuplicatesLabel = L.T("calculating …");
         try
         {
             var report = await Task.Run(() => StorageAnalyzer.Analyze(mods, m => categories[m], m => creators[m]));
@@ -54,12 +54,12 @@ public partial class StorageViewModel : ObservableObject
             Show(report);
 
             OversizedTexturesLabel = oversizedTextures.Count == 0
-                ? L.T("keine")
+                ? L.T("none")
                 : L.F("{0} in {1} Packages", oversizedTextures.Count, oversizedTextures.Files);
             HasOversizedTextures = oversizedTextures.Count > 0;
 
             OversizedThumbnailsLabel = oversizedThumbnails.Count == 0
-                ? L.T("keine")
+                ? L.T("none")
                 : L.F("{0} in {1} Packages", oversizedThumbnails.Count, oversizedThumbnails.Files);
             HasOversizedThumbnails = oversizedThumbnails.Count > 0;
         }
@@ -72,11 +72,11 @@ public partial class StorageViewModel : ObservableObject
 
     private void Show(StorageReport report)
     {
-        TotalLabel = L.F("{0} in {1} Dateien", Formatting.Size(report.TotalBytes), report.FileCount);
+        TotalLabel = L.F("{0} in {1} files", Formatting.Size(report.TotalBytes), report.FileCount);
         DisabledLabel = Formatting.Size(report.DisabledBytes);
         DuplicatesLabel = report.Duplicates.Count == 0
-            ? L.T("keine")
-            : L.F("{0} in {1} Gruppen", Formatting.Size(report.WastedByDuplicates), report.Duplicates.Count);
+            ? L.T("none")
+            : L.F("{0} in {1} groups", Formatting.Size(report.WastedByDuplicates), report.Duplicates.Count);
         UncompressedLabel = Formatting.Size(report.UncompressedBytes);
 
         Fill(ByCategory, report.ByCategory.Select(b => (b.Label, b.Bytes, b.Count, (ModEntry?)null)), 14);
@@ -137,14 +137,14 @@ public partial class StorageViewModel : ObservableObject
         if (_report is null || _report.Duplicates.Count == 0 || !await _main.EnsureGameClosedAsync())
             return;
         var surplus = _report.Duplicates.SelectMany(d => Surplus(d)).ToList();
-        if (!await _main.Dialogs.ConfirmAsync(L.T("Doppelte Dateien entfernen"),
-                L.F("{0} überzählige Kopie(n) ({1}) werden aus dem Mods-Ordner entfernt; von jeder Datei bleibt genau eine Kopie erhalten. Die entfernten Dateien liegen danach in der Sicherung und lassen sich über den Verlauf zurückholen.",
+        if (!await _main.Dialogs.ConfirmAsync(L.T("Remove duplicate files"),
+                L.F("{0} surplus copy/copies ({1}) will be removed from the Mods folder; exactly one copy of each file is kept. The removed files then sit in the backup and can be recovered from the history.",
                     surplus.Count, Formatting.Size(surplus.Sum(f => f.SizeBytes))),
-                L.T("Entfernen"), destructive: true))
+                L.T("Remove"), destructive: true))
             return;
 
         var errors = new List<string>();
-        using (var recorder = _main.Journal.Begin(L.F("{0} doppelte Dateien entfernt", surplus.Count)))
+        using (var recorder = _main.Journal.Begin(L.F("{0} duplicate files removed", surplus.Count)))
         {
             foreach (var file in surplus)
             {
@@ -153,8 +153,8 @@ public partial class StorageViewModel : ObservableObject
             }
         }
         _main.AfterChange();
-        _main.StatusMessage = L.F("{0} doppelte Datei(en) entfernt.", surplus.Count - errors.Count) +
-                              (errors.Count > 0 ? " " + L.F("{0} Fehler: {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + " " + MainViewModel.UndoHint;
+        _main.StatusMessage = L.F("{0} duplicate file(s) removed.", surplus.Count - errors.Count) +
+                              (errors.Count > 0 ? " " + L.F("{0} error(s): {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + " " + MainViewModel.UndoHint;
     }
 
     /// <summary>Keeps the enabled copy with the shortest path (usually the "original" location).</summary>
@@ -182,7 +182,7 @@ public sealed class StorageBarViewModel
     public double Fraction { get; }
     public ModEntry? Mod { get; }
     public string SizeLabel => Formatting.Size(Bytes);
-    public string CountLabel => Mod is null ? L.F("{0} Mods", Count) : L.F("{0} Datei(en)", Count);
+    public string CountLabel => Mod is null ? L.F("{0} mods", Count) : L.F("{0} file(s)", Count);
 }
 
 public sealed class DuplicateSetViewModel
@@ -198,5 +198,5 @@ public sealed class DuplicateSetViewModel
     public DuplicateSet Model { get; }
     public string Title { get; }
     public IReadOnlyList<string> Paths { get; }
-    public string WastedLabel => L.F("{0} Kopien · {1} verschwendet", Model.Files.Count, Formatting.Size(Model.WastedBytes));
+    public string WastedLabel => L.F("{0} copies · {1} wasted", Model.Files.Count, Formatting.Size(Model.WastedBytes));
 }

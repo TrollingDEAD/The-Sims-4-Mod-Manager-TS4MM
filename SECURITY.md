@@ -37,3 +37,14 @@ Releases (self-update) and, if you supply your own API key, the CurseForge API (
 vulnerability report is most useful if it relates to one of these: for example, unsafe handling of
 a malformed `.package`/save file, path traversal when installing a download, or an issue in how
 updates are verified/applied.
+
+### Hardening in place
+
+- Archive installs are limited to 8 GB / 50,000 entries and are checked against zip-slip; package and
+  save readers bound their decompression (256 MB) and treat corrupt data as "skip this file".
+- CurseForge downloads are https-only, size-limited and verified against the API's file length and
+  fingerprint. The fingerprint (MurmurHash2) detects corruption, not tampering.
+- The CurseForge API key is stored encrypted with Windows DPAPI (current user) and sent only to the
+  CurseForge API.
+- A portable backup imported from someone else also imports its "trusted scripts" list, which
+  silences the script-safety warning for those files - only import backups you trust.

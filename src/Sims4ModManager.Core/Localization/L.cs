@@ -5,10 +5,10 @@ using System.Text.Json;
 namespace Sims4ModManager.Core.Localization;
 
 /// <summary>
-/// UI texts. German is the source language and doubles as the key; other languages come from an
-/// embedded dictionary (Localization/en.json: German text → translation). Missing entries fall back
-/// to German, so an incomplete translation never shows empty text. English is the default language;
-/// German only applies when explicitly selected (settings, or an explicit <see cref="German"/> here).
+/// UI texts. English is the source language and doubles as the key; other languages come from an
+/// embedded dictionary (Localization/de.json: English text → translation). Missing entries fall back
+/// to English, so an incomplete translation never shows empty text. English is the default language;
+/// German is optional and only applies when explicitly selected (settings, or <see cref="German"/> here).
 /// </summary>
 public static class L
 {
@@ -29,19 +29,19 @@ public static class L
     {
         Language = language == German ? German : English;
         Culture = CultureInfo.GetCultureInfo(Language == English ? "en-US" : "de-DE");
-        _texts = Language == German ? new Dictionary<string, string>() : LoadMutable(Language);
+        _texts = Language == English ? new Dictionary<string, string>() : LoadMutable(Language);
     }
 
-    /// <summary>Translates a German text.</summary>
-    public static string T(string german) =>
-        german.Length > 0 && _texts.TryGetValue(german, out var text) ? text : german;
+    /// <summary>Translates an English text.</summary>
+    public static string T(string english) =>
+        english.Length > 0 && _texts.TryGetValue(english, out var text) ? text : english;
 
-    /// <summary>Translates a German format string ("{0} Mods gefunden") and fills it in.</summary>
-    public static string F(string germanFormat, params object?[] args) =>
-        string.Format(Culture, T(germanFormat), args);
+    /// <summary>Translates an English format string ("{0} mods found") and fills it in.</summary>
+    public static string F(string englishFormat, params object?[] args) =>
+        string.Format(Culture, T(englishFormat), args);
 
     /// <summary>Exact lookup without fallback (for tests and the UI translator).</summary>
-    public static bool TryTranslate(string german, out string text) => _texts.TryGetValue(german, out text!);
+    public static bool TryTranslate(string english, out string text) => _texts.TryGetValue(english, out text!);
 
     public static IReadOnlyDictionary<string, string> Load(string language)
     {

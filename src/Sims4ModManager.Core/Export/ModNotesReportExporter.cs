@@ -33,26 +33,26 @@ public static class ModNotesReportExporter
     {
         var annotated = Annotated(mods, notes);
         var sb = new StringBuilder();
-        sb.AppendLine(L.T("Sims 4 – Notizen, Tags & Gründe"));
-        sb.AppendLine(L.F("Erstellt: {0}", DateTime.Now.ToString("g", L.Culture)));
-        sb.AppendLine(L.F("{0} von {1} Mods haben eigene Notizen, Tags, einen Grund oder eine Gruppe.", annotated.Count, mods.Count));
+        sb.AppendLine(L.T("Sims 4 – notes, tags & reasons"));
+        sb.AppendLine(L.F("Created: {0}", DateTime.Now.ToString("g", L.Culture)));
+        sb.AppendLine(L.F("{0} of {1} mods have your own notes, tags, a reason or a group.", annotated.Count, mods.Count));
         sb.AppendLine();
 
         foreach (var (mod, note) in annotated)
         {
             sb.AppendLine((note.IsFavorite ? "★ " : "") + mod.DisplayName);
             if (!string.IsNullOrWhiteSpace(note.Note))
-                sb.AppendLine("  " + L.F("Notiz: {0}", note.Note));
+                sb.AppendLine("  " + L.F("Note: {0}", note.Note));
             if (!string.IsNullOrWhiteSpace(note.Reason))
-                sb.AppendLine("  " + L.F("Warum installiert: {0}", note.Reason));
+                sb.AppendLine("  " + L.F("Why installed: {0}", note.Reason));
             if (note.Tags.Count > 0)
                 sb.AppendLine("  " + L.F("Tags: {0}", string.Join(", ", note.Tags)));
             if (!string.IsNullOrWhiteSpace(note.Group))
-                sb.AppendLine("  " + L.F("Gruppe: {0}", note.Group));
+                sb.AppendLine("  " + L.F("Group: {0}", note.Group));
             if (!string.IsNullOrWhiteSpace(note.DownloadUrl))
                 sb.AppendLine("  " + L.F("Download: {0}", note.DownloadUrl));
             if (!string.IsNullOrWhiteSpace(note.CreatorUrl))
-                sb.AppendLine("  " + L.F("Ersteller: {0}", note.CreatorUrl));
+                sb.AppendLine("  " + L.F("Creator: {0}", note.CreatorUrl));
             sb.AppendLine();
         }
         return sb.ToString();
@@ -61,11 +61,11 @@ public static class ModNotesReportExporter
     private static string RenderCsv(IReadOnlyList<ModEntry> mods, IReadOnlyDictionary<string, ModNote> notes)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(L.T("Name;Favorit;Notiz;Warum installiert;Tags;Gruppe;Download-Link;Ersteller-Link"));
+        sb.AppendLine(L.T("Name;Favorite;Note;Why installed;Tags;Group;Download link;Creator link"));
         foreach (var (mod, note) in Annotated(mods, notes))
         {
             sb.AppendLine(string.Join(';',
-                Csv(mod.DisplayName), note.IsFavorite ? L.T("Ja") : "",
+                Csv(mod.DisplayName), note.IsFavorite ? L.T("Yes") : "",
                 Csv(note.Note ?? ""), Csv(note.Reason ?? ""), Csv(string.Join(", ", note.Tags)),
                 Csv(note.Group ?? ""), Csv(note.DownloadUrl ?? ""), Csv(note.CreatorUrl ?? "")));
         }

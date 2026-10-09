@@ -52,10 +52,15 @@ public static class ModToggleService
         try
         {
             if (File.Exists(targetPath))
-                return new ToggleFailure(file.AbsolutePath, L.F("Zieldatei existiert bereits: {0}", Path.GetFileName(targetPath)));
+                return new ToggleFailure(file.AbsolutePath, L.F("Target file already exists: {0}", Path.GetFileName(targetPath)));
 
             if (recorder is null)
+            {
+                long length = new FileInfo(file.AbsolutePath).Length;
                 File.Move(file.AbsolutePath, targetPath);
+                // Verify-after-write: without a recorder nothing else would notice a rename that silently failed.
+                FileOperationVerifier.ThrowIfFailed(FileOperationVerifier.CheckMoved(file.AbsolutePath, targetPath, length));
+            }
             else
                 recorder.Move(file.AbsolutePath, targetPath);
             return null;

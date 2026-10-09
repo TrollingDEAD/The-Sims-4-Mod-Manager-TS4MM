@@ -31,9 +31,23 @@ public static class TrayMaintenance
         if (asZip)
         {
             string zipPath = TrayHousekeeping.UniquePath(Path.Combine(targetDirectory, baseName + ".zip"));
-            using var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create);
-            foreach (var (source, relative) in files)
-                zip.CreateEntryFromFile(source, relative.Replace('\\', '/'), CompressionLevel.Optimal);
+            string tempExport = zipPath + ".tmp";
+            bool exported = false;
+            try
+            {
+                using (var zip = ZipFile.Open(tempExport, ZipArchiveMode.Create))
+                {
+                    foreach (var (source, relative) in files)
+                        zip.CreateEntryFromFile(source, relative.Replace('\\', '/'), CompressionLevel.Optimal);
+                }
+                File.Move(tempExport, zipPath, overwrite: false);
+                exported = true;
+            }
+            finally
+            {
+                if (!exported)
+                    TryDelete(tempExport);
+            }
             return zipPath;
         }
 
@@ -73,32 +87,55 @@ public static class TrayMaintenance
 
         var skipped = new List<string>();
         string tempZip = zipPath + ".tmp";
-        using (var zip = ZipFile.Open(tempZip, ZipArchiveMode.Create))
+        // Junctions/symlinks are not followed: they could pull in (or loop through) folders outside the game data.
+        var enumeration = new EnumerationOptions
         {
-            foreach (string folderName in folders)
-            {
-                string folder = Path.Combine(gameDataPath, folderName);
-                if (!Directory.Exists(folder))
-                    continue;
+            RecurseSubdirectories = true,
+            AttributesToSkip = FileAttributes.ReparsePoint
+        };
 
-                foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+        bool done = false;
+        try
+        {
+            using (var zip = ZipFile.Open(tempZip, ZipArchiveMode.Create))
+            {
+                foreach (string folderName in folders)
                 {
-                    string relative = Path.GetRelativePath(gameDataPath, file).Replace('\\', '/');
-                    progress?.Report(relative);
-                    try
+                    string folder = Path.Combine(gameDataPath, folderName);
+                    if (!Directory.Exists(folder))
+                        continue;
+
+                    foreach (string file in Directory.EnumerateFiles(folder, "*", enumeration))
                     {
-                        // Tray/Mods content is mostly compressed already; don't burn time recompressing it.
-                        zip.CreateEntryFromFile(file, relative, folderName == "saves" ? CompressionLevel.Optimal : CompressionLevel.Fastest);
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    {
-                        skipped.Add(relative);
+                        string relative = Path.GetRelativePath(gameDataPath, file).Replace('\\', '/');
+                        progress?.Report(relative);
+                        try
+                        {
+                            // Tray/Mods content is mostly compressed already; don't burn time recompressing it.
+                            zip.CreateEntryFromFile(file, relative, folderName == "saves" ? CompressionLevel.Optimal : CompressionLevel.Fastest);
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            skipped.Add(relative);
+                        }
                     }
                 }
             }
-        }
 
-        File.Move(tempZip, zipPath, overwrite: true);
+            File.Move(tempZip, zipPath, overwrite: true);
+            done = true;
+        }
+        finally
+        {
+            if (!done)
+                TryDelete(tempZip);
+        }
         return skipped;
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { File.Delete(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best effort */ }
     }
 }

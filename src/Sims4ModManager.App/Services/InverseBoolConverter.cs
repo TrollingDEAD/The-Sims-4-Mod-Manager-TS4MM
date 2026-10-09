@@ -11,7 +11,7 @@ public sealed class InverseBoolConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
 }
 
-/// <summary>Visible when the value is false (e.g. the "aus" badge on disabled catalog tiles).</summary>
+/// <summary>Visible when the value is false (e.g. the "off" badge on disabled catalog tiles).</summary>
 public sealed class InverseBoolToVisibilityConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>

@@ -127,9 +127,9 @@ public class DiagnosticsTests : IDisposable
         var backup = backups.Create(SaveGameReader.List(_data).Single());
         Assert.Equal("Alt", Assert.Single(backups.List()).Name);
 
-        Save(2, "Neu", "1.126", new[] { "B" });
+        Save(2, "New", "1.126", new[] { "B" });
         string id;
-        using (var recorder = _journal.Begin("Wiederherstellen"))
+        using (var recorder = _journal.Begin("Restore"))
         {
             id = recorder.Id;
             backups.Restore(backup, _data, recorder);
@@ -137,7 +137,7 @@ public class DiagnosticsTests : IDisposable
         Assert.Equal("Alt", SaveGameReader.List(_data).Single().Name);
 
         _journal.Undo(id);
-        Assert.Equal("Neu", SaveGameReader.List(_data).Single().Name);
+        Assert.Equal("New", SaveGameReader.List(_data).Single().Name);
         Assert.True(File.Exists(path));
     }
 
@@ -190,7 +190,7 @@ public class DiagnosticsTests : IDisposable
 
         BisectState state;
         using (var r = _journal.Begin("Start"))
-            state = session.Start(_mods, ModScanner.Scan(_mods), "Absturz", r);
+            state = session.Start(_mods, ModScanner.Scan(_mods), "Crash", r);
         int rounds = 1;
         while (!state.IsFinished)
         {

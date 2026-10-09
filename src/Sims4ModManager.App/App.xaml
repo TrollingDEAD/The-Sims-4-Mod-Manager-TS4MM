@@ -77,7 +77,7 @@
                 <Setter Property="IsHitTestVisible" Value="False" />
             </Style>
 
-            <!-- Notification-count badge overlaid on a tab icon (Updates/Diagnose/Übersicht): a small
+            <!-- Notification-count badge overlaid on a tab icon (Updates/Diagnose/Overview): a small
                  red dot with a number, the same idea as an app icon's notification badge on a phone.
                  Pair with a TextBlock styled TabBadgeText inside, and drive Visibility from the count
                  via the CountToVisibility converter above. -->

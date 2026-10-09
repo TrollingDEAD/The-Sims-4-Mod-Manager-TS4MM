@@ -114,7 +114,7 @@ public sealed class GameIndex
     {
         var packages = FindPackages(installFolder);
         if (packages.Count == 0)
-            throw new DirectoryNotFoundException(Localization.L.F("In {0} wurden keine Spieldateien gefunden.", installFolder));
+            throw new DirectoryNotFoundException(Localization.L.F("No game files were found in {0}.", installFolder));
 
         var packs = packages.Select(p => p.PackCode).Distinct()
             .OrderBy(GamePacks.SortKey).ThenBy(c => c, StringComparer.Ordinal)

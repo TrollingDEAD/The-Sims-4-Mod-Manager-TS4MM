@@ -26,13 +26,16 @@ public static class DependencyChecker
 {
     public static readonly IReadOnlyList<KnownLibrary> Libraries = new[]
     {
-        new KnownLibrary(L.T("Sims4CommunityLib (S4CL)"), "sims4communitylib", "sims4communitylib", L.T("CurseForge: „Sims4CommunityLib“ von ColonolNutty")),
-        new KnownLibrary(L.T("XML Injector"), "xml_injector", "xml_injector", L.T("Mod The Sims / scumbumbomods.com: „XML Injector“")),
-        new KnownLibrary(L.T("Lot 51 Core Library"), "lot51_core", "lot51_core", L.T("lot51.cc: „Core Library“")),
+        new KnownLibrary(L.T("Sims4CommunityLib (S4CL)"), "sims4communitylib", "sims4communitylib", L.T("CurseForge: “Sims4CommunityLib” by ColonolNutty")),
+        new KnownLibrary(L.T("XML Injector"), "xml_injector", "xml_injector", L.T("Mod The Sims / scumbumbomods.com: “XML Injector”")),
+        new KnownLibrary(L.T("Lot 51 Core Library"), "lot51_core", "lot51_core", L.T("lot51.cc: “Core Library”")),
     };
 
     /// <summary>Tuning types in which libraries are referenced (snippets, generic tuning, combined tuning).</summary>
     private static readonly HashSet<uint> TuningTypes = new() { 0x7DF2169C, 0x0333406C, 0x03B33DDF, 0x62E94D38 };
+
+    /// <summary>Largest script entry / tuning resource that is searched (20 MB).</summary>
+    private const long MaxEntryBytes = 20L * 1024 * 1024;
 
     public static IReadOnlyList<DependencyProblem> Check(IReadOnlyList<ModEntry> mods)
     {
@@ -88,9 +91,24 @@ public static class DependencyChecker
         {
             if (!entry.FullName.EndsWith(".pyc", StringComparison.OrdinalIgnoreCase) && !entry.FullName.EndsWith(".py", StringComparison.OrdinalIgnoreCase))
                 continue;
+            if (entry.Length > MaxEntryBytes)
+                continue; // no real script is this large - skip instead of buffering a zip bomb
             using var stream = entry.Open();
             using var memory = new MemoryStream();
-            stream.CopyTo(memory);
+            var buffer = new byte[81920];
+            int read;
+            bool tooLarge = false;
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                if (memory.Length + read > MaxEntryBytes)
+                {
+                    tooLarge = true; // the declared size lied
+                    break;
+                }
+                memory.Write(buffer, 0, read);
+            }
+            if (tooLarge)
+                continue;
             if (Encoding.Latin1.GetString(memory.GetBuffer(), 0, (int)memory.Length).Contains(marker, StringComparison.Ordinal))
                 return true;
         }
@@ -106,6 +124,8 @@ public static class DependencyChecker
         using var stream = File.OpenRead(file.AbsolutePath);
         foreach (var resource in tuning)
         {
+            if (resource.StoredSize > MaxEntryBytes || resource.MemorySize > MaxEntryBytes)
+                continue; // tuning is small text; skip implausibly large resources
             byte[] data = Saves.SaveGameReader.ReadResource(stream, resource);
             if (Encoding.Latin1.GetString(data).Contains(marker, StringComparison.Ordinal))
                 return true;

@@ -14,7 +14,7 @@ using Sims4ModManager.Core.Models;
 namespace Sims4ModManager.App.ViewModels;
 
 /// <summary>
-/// The "Katalog" tab: every mod file as a tile with its in-game preview, name, category, creator and
+/// The "Catalog" tab: every mod file as a tile with its in-game preview, name, category, creator and
 /// age/gender. Also the source of category and creator for the mod list, sorting and the storage view.
 /// </summary>
 public partial class CatalogViewModel : ObservableObject
@@ -25,10 +25,11 @@ public partial class CatalogViewModel : ObservableObject
     private IReadOnlyDictionary<string, string> _creators = new Dictionary<string, string>();
     private IReadOnlyDictionary<string, string> _fileCreators = new Dictionary<string, string>();
     private int _version;
+    private readonly SemaphoreSlim _scanGate = new(1, 1);
 
-    public static readonly string AllCategories = L.T("Alle Kategorien");
-    public static readonly string AllAges = L.T("Alle Altersstufen");
-    public static readonly string AllGenders = L.T("Alle");
+    public static readonly string AllCategories = L.T("All categories");
+    public static readonly string AllAges = L.T("All ages");
+    public static readonly string AllGenders = L.T("All");
 
     public CatalogViewModel(MainViewModel main)
     {
@@ -43,13 +44,13 @@ public partial class CatalogViewModel : ObservableObject
 
     public IReadOnlyList<string> AgeOptions { get; } = new[]
     {
-        AllAges, L.T("Kleinkind"), L.T("Kind"), L.T("Teenager"), L.T("Erwachsene"), L.T("Senioren")
+        AllAges, L.T("Toddler"), L.T("Child"), L.T("Teens"), L.T("Adults"), L.T("Elders")
     };
 
-    public IReadOnlyList<string> GenderOptions { get; } = new[] { AllGenders, L.T("Weiblich"), L.T("Männlich") };
+    public IReadOnlyList<string> GenderOptions { get; } = new[] { AllGenders, L.T("Female"), L.T("Male") };
 
     [ObservableProperty] private bool isBusy;
-    [ObservableProperty] private string summary = L.T("Katalog wird aufgebaut …");
+    [ObservableProperty] private string summary = L.T("Building catalog …");
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string categoryFilter = AllCategories;
     [ObservableProperty] private string ageFilter = AllAges;
@@ -71,7 +72,7 @@ public partial class CatalogViewModel : ObservableObject
     {
         TilesView.Refresh();
         int visible = TilesView.Cast<object>().Count();
-        CountLabel = visible == Tiles.Count ? L.F("{0} Dateien", Tiles.Count) : L.F("{0} von {1} Dateien", visible, Tiles.Count);
+        CountLabel = visible == Tiles.Count ? L.F("{0} files", Tiles.Count) : L.F("{0} of {1} files", visible, Tiles.Count);
     }
 
     public bool HasData => _info.Count > 0;
@@ -81,20 +82,34 @@ public partial class CatalogViewModel : ObservableObject
         int version = ++_version;
         var mods = _main.CurrentMods;
         IsBusy = true;
-        Summary = L.T("Katalog wird aufgebaut …");
+        Summary = L.T("Building catalog …");
         try
         {
             var progress = new Progress<(int Done, int Total)>(p =>
             {
                 if (version == _version && p.Done < p.Total)
-                    Summary = L.F("Katalog wird aufgebaut … {0} von {1} Dateien gelesen", p.Done, p.Total);
+                    Summary = L.F("Building catalog … {0} of {1} files read", p.Done, p.Total);
             });
-            var (info, creators, fileCreators) = await Task.Run(() =>
+            // The scanner is shared: overlapping refreshes run one after another, and a refresh that was
+            // superseded while waiting is skipped without scanning at all.
+            await _scanGate.WaitAsync();
+            IReadOnlyDictionary<ModFileInfo, PackageCatalogInfo> info;
+            IReadOnlyDictionary<string, string> creators, fileCreators;
+            try
             {
-                var info = _scanner.Scan(mods, progress);
-                var (creators, fileCreators) = GuessCreators(mods, info);
-                return (info, creators, fileCreators);
-            });
+                if (version != _version)
+                    return;
+                (info, creators, fileCreators) = await Task.Run(() =>
+                {
+                    var info = _scanner.Scan(mods, progress);
+                    var (creators, fileCreators) = GuessCreators(mods, info);
+                    return (info, creators, fileCreators);
+                });
+            }
+            finally
+            {
+                _scanGate.Release();
+            }
             if (version != _version)
                 return;
 
@@ -116,7 +131,7 @@ public partial class CatalogViewModel : ObservableObject
     /// otherwise the creator of most of its files - a mixed folder ("Mods\CC") gets none instead of a wrong one.
     /// </summary>
     /// <summary>Internal so the CurseForge Browse tab can guess creators for freshly-installed mods the
-    /// same way "Sortieren" would, instead of trusting CurseForge's own author field (which can differ
+    /// same way "Sort" would, instead of trusting CurseForge's own author field (which can differ
     /// from the folder-name convention this heuristic follows).</summary>
     internal static (IReadOnlyDictionary<string, string> Mods, IReadOnlyDictionary<string, string> Files) GuessCreators(
         IReadOnlyList<ModEntry> mods, IReadOnlyDictionary<ModFileInfo, PackageCatalogInfo> info)
@@ -171,7 +186,7 @@ public partial class CatalogViewModel : ObservableObject
 
         SelectedTile = tiles.FirstOrDefault(t => string.Equals(t.File.AbsolutePath, selectedPath, StringComparison.OrdinalIgnoreCase));
         int withPreview = tiles.Count(t => t.HasThumbnail);
-        Summary = L.F("{0} Dateien von {1} Erstellern, {2} mit Vorschaubild.", tiles.Count, _fileCreators.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count(), withPreview);
+        Summary = L.F("{0} files by {1} creators, {2} with a thumbnail.", tiles.Count, _fileCreators.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count(), withPreview);
         RefreshView();
     }
 
@@ -285,7 +300,7 @@ public sealed partial class CatalogTileViewModel : ObservableObject
         {
             var parts = new List<string> { CategoryLabel };
             if (Info.ItemCount > 1)
-                parts.Add(L.F("{0} Varianten", Info.ItemCount));
+                parts.Add(L.F("{0} variants", Info.ItemCount));
             string ages = ContentCategories.AgeLabel(Info.AgeGender);
             if (ages.Length > 0)
                 parts.Add(ages);
@@ -296,8 +311,8 @@ public sealed partial class CatalogTileViewModel : ObservableObject
         }
     }
 
-    public string Tooltip => $"{Title}\n{FileName}\n{DetailsLabel}" + (Creator is null ? "" : "\n" + L.F("Ersteller: {0}", Creator)) +
-                             (IsEnabled ? "" : "\n" + L.T("(deaktiviert)"));
+    public string Tooltip => $"{Title}\n{FileName}\n{DetailsLabel}" + (Creator is null ? "" : "\n" + L.F("Creator: {0}", Creator)) +
+                             (IsEnabled ? "" : "\n" + L.T("(disabled)"));
 
     /// <summary>Loaded in the background when the tile first becomes visible.</summary>
     public BitmapSource? Thumbnail

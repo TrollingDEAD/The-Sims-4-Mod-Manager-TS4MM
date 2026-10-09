@@ -53,28 +53,28 @@ public static class ContentCategories
     public static string Label(ContentCategory category) => category switch
     {
         ContentCategory.Cas => L.T("CAS"),
-        ContentCategory.Objects => L.T("Objekte"),
-        ContentCategory.Build => L.T("Bauelemente"),
+        ContentCategory.Objects => L.T("Objects"),
+        ContentCategory.Build => L.T("Build items"),
         ContentCategory.Gameplay => L.T("Gameplay"),
-        ContentCategory.Script => L.T("Skript-Mods"),
-        ContentCategory.Sliders => L.T("Slider & Presets"),
-        ContentCategory.Poses => L.T("Posen & Animationen"),
-        ContentCategory.AssetsOnly => L.T("Ersatztexturen"),
-        _ => L.T("Sonstiges")
+        ContentCategory.Script => L.T("Script mods"),
+        ContentCategory.Sliders => L.T("Sliders & presets"),
+        ContentCategory.Poses => L.T("Poses & animations"),
+        ContentCategory.AssetsOnly => L.T("Replacement textures"),
+        _ => L.T("Other")
     };
 
     public static string Label(CasCategory category) => category switch
     {
-        CasCategory.Hair => L.T("Haare"),
-        CasCategory.Clothing => L.T("Kleidung"),
-        CasCategory.Shoes => L.T("Schuhe"),
-        CasCategory.Accessories => L.T("Accessoires"),
-        CasCategory.Makeup => L.T("Make-up"),
-        CasCategory.EyesBrows => L.T("Augen & Brauen"),
-        CasCategory.Skin => L.T("Haut & Details"),
+        CasCategory.Hair => L.T("Hair"),
+        CasCategory.Clothing => L.T("Clothing"),
+        CasCategory.Shoes => L.T("Shoes"),
+        CasCategory.Accessories => L.T("Accessories"),
+        CasCategory.Makeup => L.T("Makeup"),
+        CasCategory.EyesBrows => L.T("Eyes & brows"),
+        CasCategory.Skin => L.T("Skin & details"),
         CasCategory.Tattoos => L.T("Tattoos"),
-        CasCategory.Nails => L.T("Nägel"),
-        CasCategory.SkinTone => L.T("Hauttöne"),
+        CasCategory.Nails => L.T("Nails"),
+        CasCategory.SkinTone => L.T("Skin tones"),
         _ => string.Empty
     };
 
@@ -85,18 +85,18 @@ public static class ContentCategories
     public static string AgeLabel(uint ageGender)
     {
         var ages = new List<string>();
-        if ((ageGender & CasPartInfo.AgeInfant) != 0) ages.Add(L.T("Säugling"));
-        if ((ageGender & CasPartInfo.AgeToddler) != 0) ages.Add(L.T("Kleinkind"));
-        if ((ageGender & CasPartInfo.AgeChild) != 0) ages.Add(L.T("Kind"));
-        if ((ageGender & CasPartInfo.AgeTeen) != 0) ages.Add(L.T("Teenager"));
-        if ((ageGender & CasPartInfo.AgeYoungAdult) != 0) ages.Add(L.T("Junge Erw."));
-        if ((ageGender & CasPartInfo.AgeAdult) != 0) ages.Add(L.T("Erwachsene"));
-        if ((ageGender & CasPartInfo.AgeElder) != 0) ages.Add(L.T("Senioren"));
+        if ((ageGender & CasPartInfo.AgeInfant) != 0) ages.Add(L.T("Infant"));
+        if ((ageGender & CasPartInfo.AgeToddler) != 0) ages.Add(L.T("Toddler"));
+        if ((ageGender & CasPartInfo.AgeChild) != 0) ages.Add(L.T("Child"));
+        if ((ageGender & CasPartInfo.AgeTeen) != 0) ages.Add(L.T("Teens"));
+        if ((ageGender & CasPartInfo.AgeYoungAdult) != 0) ages.Add(L.T("Young adults"));
+        if ((ageGender & CasPartInfo.AgeAdult) != 0) ages.Add(L.T("Adults"));
+        if ((ageGender & CasPartInfo.AgeElder) != 0) ages.Add(L.T("Elders"));
         return ages.Count switch
         {
             0 => string.Empty,
             1 => ages[0],
-            _ when (ageGender & 0x78) == 0x78 && ages.Count == 4 => L.T("Teenager bis Senioren"),
+            _ when (ageGender & 0x78) == 0x78 && ages.Count == 4 => L.T("Teen to elder"),
             _ => string.Join(", ", ages)
         };
     }
@@ -105,8 +105,8 @@ public static class ContentCategories
         ((ageGender & CasPartInfo.GenderFemale) != 0, (ageGender & CasPartInfo.GenderMale) != 0) switch
         {
             (true, true) => L.T("Unisex"),
-            (true, false) => L.T("Weiblich"),
-            (false, true) => L.T("Männlich"),
+            (true, false) => L.T("Female"),
+            (false, true) => L.T("Male"),
             _ => string.Empty
         };
 }

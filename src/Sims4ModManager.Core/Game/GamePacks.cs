@@ -11,7 +11,7 @@ public sealed record GamePack(string Code)
     public bool IsBaseGame => Code == BaseGameCode;
 
     /// <summary>"EP01 Get to Work"; packs without a known name (newer than this program) show their code only.</summary>
-    public string DisplayName => IsBaseGame ? L.T("Basisspiel") : GamePacks.NameOf(Code) is { } name ? $"{Code} {name}" : Code;
+    public string DisplayName => IsBaseGame ? L.T("Base game") : GamePacks.NameOf(Code) is { } name ? $"{Code} {name}" : Code;
 
     public override string ToString() => DisplayName;
 }

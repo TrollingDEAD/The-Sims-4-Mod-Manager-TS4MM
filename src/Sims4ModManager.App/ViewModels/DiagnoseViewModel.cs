@@ -10,7 +10,7 @@ using Sims4ModManager.Core.Localization;
 
 namespace Sims4ModManager.App.ViewModels;
 
-/// <summary>The "Diagnose" tab: game error logs with the suspected mods, and the 50/50 assistant.</summary>
+/// <summary>The "Diagnostics" tab: game error logs with the suspected mods, and the 50/50 assistant.</summary>
 public partial class DiagnoseViewModel : ObservableObject
 {
     private readonly MainViewModel _main;
@@ -30,7 +30,7 @@ public partial class DiagnoseViewModel : ObservableObject
     public ObservableCollection<ErrorGroupViewModel> Groups { get; } = new();
 
     [ObservableProperty] private ErrorGroupViewModel? selectedGroup;
-    [ObservableProperty] private string logSummary = L.T("Fehlerprotokolle werden gelesen …");
+    [ObservableProperty] private string logSummary = L.T("Reading error logs …");
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private int newErrorCount;
 
@@ -43,7 +43,7 @@ public partial class DiagnoseViewModel : ObservableObject
         if (data is null)
         {
             Groups.Clear();
-            LogSummary = L.T("Kein Sims 4-Ordner gefunden.");
+            LogSummary = L.T("No Sims 4 folder found.");
             return;
         }
 
@@ -66,9 +66,9 @@ public partial class DiagnoseViewModel : ObservableObject
             int current = groups.Count(g => !g.Latest.IsFromOlderGameVersion);
             NewErrorCount = current;
             LogSummary = groups.Count == 0
-                ? L.T("Keine Fehlerprotokolle – das Spiel hat keine Fehler gemeldet.")
-                : L.F("{0} Fehler in {1} Gruppe(n)", entries.Count, groups.Count) +
-                  (current == 0 ? L.T(" – alle aus älteren Spielversionen (vermutlich erledigt).") : L.F(" – {0} aus der aktuellen Spielversion.", current));
+                ? L.T("No error logs – the game has not reported any errors.")
+                : L.F("{0} error(s) in {1} group(s)", entries.Count, groups.Count) +
+                  (current == 0 ? L.T(" – all from older game versions (probably resolved).") : L.F(" – {0} from the current game version.", current));
         }
         finally
         {
@@ -82,16 +82,16 @@ public partial class DiagnoseViewModel : ObservableObject
     {
         if (suspect is null || !await _main.EnsureGameClosedAsync())
             return;
-        if (!await _dialogs.ConfirmAsync(L.T("Verdächtigen Mod deaktivieren"),
-                L.F("„{0}“ deaktivieren?{1}{2}{3}{4}", suspect.Mod.DisplayName, Environment.NewLine, suspect.Reason, Environment.NewLine, Environment.NewLine) +
-                L.T("Danach das Spiel testen. Tritt der Fehler nicht mehr auf, war das der Verursacher – ein Update des Mods beim Ersteller suchen."),
-                L.T("Deaktivieren")))
+        if (!await _dialogs.ConfirmAsync(L.T("Disable suspected mod"),
+                L.F("Disable “{0}”?{1}{2}{3}{4}", suspect.Mod.DisplayName, Environment.NewLine, suspect.Reason, Environment.NewLine, Environment.NewLine) +
+                L.T("Then test the game. If the error no longer occurs, that was the culprit – look for an update from the creator."),
+                L.T("Disable")))
             return;
 
-        using (var recorder = _main.Journal.Begin(L.F("Verdächtigen Mod deaktiviert: „{0}“", suspect.Mod.DisplayName)))
+        using (var recorder = _main.Journal.Begin(L.F("Suspected mod disabled: “{0}”", suspect.Mod.DisplayName)))
             ModToggleService.SetEnabled(suspect.Mod, false, recorder);
         _main.AfterChange();
-        _main.StatusMessage = L.F("„{0}“ deaktiviert. {1}", suspect.Mod.DisplayName, MainViewModel.UndoHint);
+        _main.StatusMessage = L.F("“{0}” disabled. {1}", suspect.Mod.DisplayName, MainViewModel.UndoHint);
     }
 
     /// <summary>Moves logs written by older game versions into the backup (they only clutter the list).</summary>
@@ -104,19 +104,19 @@ public partial class DiagnoseViewModel : ObservableObject
             .ToList();
         if (old.Count == 0)
         {
-            _main.StatusMessage = L.T("Keine alten Fehlerprotokolle vorhanden.");
+            _main.StatusMessage = L.T("No old error logs present.");
             return;
         }
-        if (!await _dialogs.ConfirmAsync(L.T("Alte Protokolle aufräumen"),
-                L.F("{0} Protokolldatei(en) stammen aus älteren Spielversionen. Sie werden in die Sicherung verschoben (nicht gelöscht).", old.Count), L.T("Aufräumen")))
+        if (!await _dialogs.ConfirmAsync(L.T("Clean up old logs"),
+                L.F("{0} log file(s) are from older game versions. They are moved to the backup (not deleted).", old.Count), L.T("Clean up")))
             return;
 
-        using (var recorder = _main.Journal.Begin(L.F("{0} alte Fehlerprotokolle aufgeräumt", old.Count)))
+        using (var recorder = _main.Journal.Begin(L.F("{0} old error logs cleaned up", old.Count)))
             foreach (string file in old.Where(File.Exists))
                 recorder.Delete(file);
         _main.History.Refresh(selectNewest: true);
         await RefreshAsync();
-        _main.StatusMessage = L.F("{0} alte Protokolle aufgeräumt. {1}", old.Count, MainViewModel.UndoHint);
+        _main.StatusMessage = L.F("{0} old logs cleaned up. {1}", old.Count, MainViewModel.UndoHint);
     }
 
     [RelayCommand]
@@ -137,11 +137,11 @@ public partial class DiagnoseViewModel : ObservableObject
     public bool IsBisectFinished => Bisect is { IsFinished: true };
     public string BisectProgress => Bisect is null ? string.Empty
         : Bisect.IsFinished
-            ? L.F("Fertig nach {0} Runde(n).", Bisect.Round)
-            : L.F("Runde {0} · {1} Verdächtige · noch etwa {2} Runde(n)", Bisect.Round, Bisect.Candidates.Count, Bisect.RemainingRounds);
+            ? L.F("Finished after {0} round(s).", Bisect.Round)
+            : L.F("Round {0} · {1} suspects · about {2} round(s) to go", Bisect.Round, Bisect.Candidates.Count, Bisect.RemainingRounds);
     public string BisectInstruction => Bisect is null ? string.Empty
-        : L.F("Die Hälfte der Verdächtigen ({0} Testeinheiten) ist jetzt deaktiviert. ", Bisect.DisabledForTest.Count) +
-          L.F("Starte das Spiel, versuche den Fehler „{0}“ auszulösen und beende das Spiel wieder. Dann hier antworten.", Bisect.Description);
+        : L.F("Half of the suspects ({0} test units) are now disabled. ", Bisect.DisabledForTest.Count) +
+          L.F("Start the game, try to trigger the problem “{0}” and close the game again. Then answer here.", Bisect.Description);
     public IReadOnlyList<string> BisectResult => Bisect is { IsFinished: true } ? BisectSession.SuspectFiles(Bisect) : Array.Empty<string>();
     public IReadOnlyList<string> BisectLog => Bisect?.Log.AsEnumerable().Reverse().ToList() ?? new List<string>();
 
@@ -163,19 +163,19 @@ public partial class DiagnoseViewModel : ObservableObject
     {
         if (_main.ModsPath is null || !await _main.EnsureGameClosedAsync())
             return;
-        string problem = BisectProblem.Trim().Length > 0 ? BisectProblem.Trim() : L.T("das Problem");
+        string problem = BisectProblem.Trim().Length > 0 ? BisectProblem.Trim() : L.T("the problem");
         int enabled = _main.CurrentMods.Sum(m => m.Files.Count(f => f.IsEnabled));
-        if (!await _dialogs.ConfirmAsync(L.T("50/50-Test starten"),
-                L.F("Der Test grenzt den Verursacher von „{0}“ unter {1} aktiven Dateien ein.{2}{3}", problem, enabled, Environment.NewLine, Environment.NewLine) +
-                L.T("In jeder Runde deaktiviert das Tool die Hälfte der Verdächtigen. Du startest das Spiel, prüfst ob das Problem noch auftritt, und antwortest hier. ") +
-                L.T("Nach etwa ") + Math.Max(1, (int)Math.Ceiling(Math.Log2(Math.Max(2, enabled)))) + L.T(" Runden steht der Verursacher fest. ") +
-                L.T("Am Ende wird alles wieder aktiviert. Der Fortschritt bleibt auch nach einem Neustart erhalten."), L.T("Starten")))
+        if (!await _dialogs.ConfirmAsync(L.T("Start 50/50 test"),
+                L.F("The test narrows down the cause of “{0}” among {1} enabled files.{2}{3}", problem, enabled, Environment.NewLine, Environment.NewLine) +
+                L.T("In each round the tool disables half of the suspects. You start the game, check whether the problem still occurs and answer here. ") +
+                L.T("After about ") + Math.Max(1, (int)Math.Ceiling(Math.Log2(Math.Max(2, enabled)))) + L.T(" rounds, the culprit is found. ") +
+                L.T("At the end everything is enabled again. Progress is kept even after a restart."), L.T("Start")))
             return;
 
-        using (var recorder = _main.Journal.Begin(L.F("50/50-Test gestartet: {0}", problem)))
+        using (var recorder = _main.Journal.Begin(L.F("50/50 test started: {0}", problem)))
             Bisect = _bisect.Start(_main.ModsPath, _main.CurrentMods, problem, recorder);
         _main.AfterChange();
-        _main.StatusMessage = L.T("50/50-Test läuft – jetzt das Spiel starten und testen.");
+        _main.StatusMessage = L.T("50/50 test running – now start the game and test.");
     }
 
     [RelayCommand]
@@ -188,13 +188,13 @@ public partial class DiagnoseViewModel : ObservableObject
     {
         if (Bisect is null || !await _main.EnsureGameClosedAsync())
             return;
-        using (var recorder = _main.Journal.Begin(L.F("50/50-Test Runde {0}: Problem {1}", Bisect.Round, (stillThere ? L.T("noch da") : "weg"))))
+        using (var recorder = _main.Journal.Begin(L.F("50/50 test round {0}: problem {1}", Bisect.Round, (stillThere ? L.T("still there") : L.T("gone")))))
             Bisect = _bisect.Answer(Bisect, stillThere, recorder);
         OnBisectChanged(Bisect);
         _main.AfterChange();
         _main.StatusMessage = Bisect.IsFinished
-            ? L.T("50/50-Test abgeschlossen – Ergebnis im Tab „Diagnose“. Alle Mods sind wieder aktiv.")
-            : L.T("Nächste Runde vorbereitet – Spiel erneut testen.");
+            ? L.T("50/50 test finished – see the result in the “Diagnostics” tab. All mods are enabled again.")
+            : L.T("Next round prepared – test the game again.");
     }
 
     [RelayCommand]
@@ -208,9 +208,9 @@ public partial class DiagnoseViewModel : ObservableObject
             Bisect = null;
             return;
         }
-        if (!await _dialogs.ConfirmAsync(L.T("50/50-Test abbrechen"), L.T("Test abbrechen und alle vom Test deaktivierten Mods wieder aktivieren?"), L.T("Abbrechen"), L.T("Weiter testen")))
+        if (!await _dialogs.ConfirmAsync(L.T("Cancel 50/50 test"), L.T("Cancel the test and enable all mods the test disabled again?"), L.T("Cancel"), L.T("Keep testing")))
             return;
-        using (var recorder = _main.Journal.Begin(L.T("50/50-Test abgebrochen")))
+        using (var recorder = _main.Journal.Begin(L.T("50/50 test cancelled")))
             _bisect.Stop(Bisect, recorder);
         Bisect = null;
         _main.AfterChange();
@@ -223,19 +223,28 @@ public partial class DiagnoseViewModel : ObservableObject
         if (Bisect is not { IsFinished: true } state || _main.ModsPath is null)
             return;
         var files = BisectSession.SuspectFiles(state);
-        using (var recorder = _main.Journal.Begin(L.T("Verursacher aus 50/50-Test deaktiviert")))
+        try
         {
-            foreach (string relative in files)
+            using (var recorder = _main.Journal.Begin(L.T("Culprit from 50/50 test disabled")))
             {
-                string path = Path.Combine(_main.ModsPath, relative);
-                if (File.Exists(path))
-                    recorder.Move(path, path + ModFileNaming.DisabledSuffix);
+                foreach (string relative in files)
+                {
+                    string path = Path.Combine(_main.ModsPath, relative);
+                    if (File.Exists(path))
+                        recorder.Move(path, path + ModFileNaming.DisabledSuffix);
+                }
             }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _main.StatusMessage = L.F("Error: {0}", ex.Message);
+            _main.AfterChange();
+            return;
         }
         _bisect.Discard();
         Bisect = null;
         _main.AfterChange();
-        _main.StatusMessage = L.F("Verursacher deaktiviert ({0} Datei(en)). {1}", files.Count, MainViewModel.UndoHint);
+        _main.StatusMessage = L.F("Culprit disabled ({0} file(s)). {1}", files.Count, MainViewModel.UndoHint);
     }
 }
 
@@ -257,15 +266,15 @@ public sealed class ErrorGroupViewModel
 
     public string KindLabel => Model.Kind switch
     {
-        ErrorLogKind.ScriptException => L.T("Skriptfehler"),
-        ErrorLogKind.UiException => L.T("Oberflächenfehler"),
-        ErrorLogKind.Crash => L.T("Absturz"),
-        _ => L.T("Mod-Bericht")
+        ErrorLogKind.ScriptException => L.T("Script error"),
+        ErrorLogKind.UiException => L.T("UI error"),
+        ErrorLogKind.Crash => L.T("Crash"),
+        _ => L.T("Mod report")
     };
 
     public string MetaLabel =>
-        L.F("{0}× · zuletzt {1} · Spielversion {2}", Count, Model.Latest.CreatedLocal?.ToString("g") ?? "?", Model.Latest.GameVersion ?? "?") +
-        (IsOld ? L.T(" (älter als installiert)") : "");
+        L.F("{0}× · last {1} · game version {2}", Count, Model.Latest.CreatedLocal?.ToString("g") ?? "?", Model.Latest.GameVersion ?? "?") +
+        (IsOld ? L.T(" (older than installed)") : "");
 
     /// <summary>What the player can do, depending on what the analysis found.</summary>
     public string Advice
@@ -274,16 +283,16 @@ public sealed class ErrorGroupViewModel
         {
             var latest = Model.Latest;
             if (latest.Suspects.Count > 0)
-                return L.T("Der Fehler lässt sich einem installierten Mod zuordnen (unten). Deaktivieren und testen, dann beim Ersteller nach einem Update schauen.");
+                return L.T("The error can be traced to an installed mod (below). Disable it and test, then check the creator for an update.");
             if (latest.MissingScripts.Count > 0)
-                return L.F("Der Fehler stammt von „{0}“ – dieser Mod ist nicht mehr installiert. Der Fehler ist damit vermutlich erledigt.", string.Join("“, „", latest.MissingScripts));
+                return L.F("The error comes from “{0}” – this mod is no longer installed. The error is probably resolved.", string.Join("“, „", latest.MissingScripts));
             if (IsOld)
-                return L.T("Der Fehler stammt aus einer älteren Spielversion. Tritt er nicht mehr auf, kann das Protokoll aufgeräumt werden.");
+                return L.T("The error comes from an older game version. If it no longer occurs, the log can be cleaned up.");
             return Model.Kind switch
             {
-                ErrorLogKind.Crash => L.T("Abstürze lassen sich keinem Mod direkt zuordnen. Der 50/50-Test grenzt den Verursacher ein."),
-                ErrorLogKind.UiException => L.T("Oberflächenfehler entstehen oft durch UI-Mods oder CC mit fehlerhaften Katalogdaten. Tritt er wiederholt auf, hilft der 50/50-Test."),
-                _ => L.T("Kein Mod wird im Fehler genannt – der Fehler liegt im Spielcode, ausgelöst womöglich durch Tuning- oder CC-Mods. Der 50/50-Test grenzt ihn ein.")
+                ErrorLogKind.Crash => L.T("Crashes cannot be traced to a mod directly. The 50/50 test narrows down the culprit."),
+                ErrorLogKind.UiException => L.T("UI errors are often caused by UI mods or CC with faulty catalog data. If it keeps happening, the 50/50 test helps."),
+                _ => L.T("No mod is named in the error – it happens in the game code, possibly triggered by tuning or CC mods. The 50/50 test narrows it down.")
             };
         }
     }

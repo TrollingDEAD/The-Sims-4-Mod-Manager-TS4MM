@@ -2,7 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="Einrichtung" Width="720" Height="760" MinWidth="560" MinHeight="520"
+                 Title="Setup" Width="720" Height="760" MinWidth="560" MinHeight="520"
                  Icon="Resources/app.ico"
                  WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica" WindowCornerPreference="Round">
@@ -30,7 +30,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <ui:TitleBar Title="Einrichtung" ShowMinimize="False" ShowMaximize="False">
+        <ui:TitleBar Title="Setup" ShowMinimize="False" ShowMaximize="False">
             <ui:TitleBar.Icon>
                 <ui:SymbolIcon Symbol="Wand24" />
             </ui:TitleBar.Icon>
@@ -38,9 +38,9 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="18,4,18,8">
             <StackPanel>
-                <TextBlock Text="Willkommen beim Sims 4 Mod Manager" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <TextBlock Text="Welcome to the Sims 4 Mod Manager" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4" />
                 <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,14"
-                           Text="In fünf kurzen Schritten ist alles startklar. Jeder Schritt lässt sich später im jeweiligen Tab ändern; dieser Assistent ist über das Zauberstab-Symbol oben rechts jederzeit wieder erreichbar." />
+                           Text="Five short steps and everything is ready. Each step can be changed later in its tab; this assistant can be opened again at any time with the magic wand icon at the top right." />
 
                 <!-- 1 Language -->
                 <Border Style="{StaticResource StepCard}">
@@ -52,7 +52,7 @@
                                 <RadioButton Content="Deutsch" GroupName="lang" Margin="0,0,18,0" IsChecked="{Binding IsEnglish, Converter={StaticResource InverseBool}}" />
                                 <RadioButton Content="English" GroupName="lang" IsChecked="{Binding IsEnglish}" />
                             </StackPanel>
-                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" Text="Die App startet nach „Fertig“ in der neuen Sprache neu. / The app restarts in the new language after „Fertig“."
+                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" Text="The app restarts in the new language after “Done”."
                                        Visibility="{Binding LanguageChanged, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </DockPanel>
@@ -63,7 +63,7 @@
                     <DockPanel>
                         <Border Style="{StaticResource StepNumber}"><TextBlock Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" /></Border>
                         <StackPanel>
-                            <TextBlock Text="Mods-Ordner" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="Mods folder" Style="{StaticResource SectionHeader}" />
                             <TextBlock Text="{Binding Main.ModsPath}" Margin="0,4,0,0" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas" FontSize="12" />
                             <DockPanel Margin="0,4,0,0">
                                 <ui:SymbolIcon DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Top">
@@ -83,8 +83,8 @@
                                 <TextBlock Text="{Binding FolderHint}" Style="{StaticResource CaptionText}" />
                             </DockPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <ui:Button Content="Automatisch erkennen" Icon="{ui:SymbolIcon Wand24}" Command="{Binding DetectFolderCommand}" Margin="0,0,6,0" />
-                                <ui:Button Content="Ordner wählen …" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseFolderCommand}" />
+                                <ui:Button Content="Detect automatically" Icon="{ui:SymbolIcon Wand24}" Command="{Binding DetectFolderCommand}" Margin="0,0,6,0" />
+                                <ui:Button Content="Choose folder …" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseFolderCommand}" />
                             </StackPanel>
                         </StackPanel>
                     </DockPanel>
@@ -95,14 +95,14 @@
                     <DockPanel>
                         <Border Style="{StaticResource StepNumber}"><TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" /></Border>
                         <StackPanel>
-                            <TextBlock Text="Mods im Spiel einschalten" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="Turn on mods in game" Style="{StaticResource SectionHeader}" />
                             <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,6"
-                                       Text="Das Spiel lädt Mods nur, wenn sie in den Spieloptionen erlaubt sind. Nach jedem großen Update schaltet EA das wieder aus." />
+                                       Text="The game only loads mods if they are allowed in the game options. EA turns this off again after every big update." />
                             <StackPanel Visibility="{Binding Health.HasOptions, Converter={StaticResource BoolToVisibility}}">
-                                <ui:ToggleSwitch Content="Eigene Inhalte und Mods aktivieren" IsChecked="{Binding Health.ModsEnabledInGame}" Margin="0,0,0,6" />
-                                <ui:ToggleSwitch Content="Skript-Mods erlauben" IsChecked="{Binding Health.ScriptModsEnabledInGame}" />
+                                <ui:ToggleSwitch Content="Enable custom content and mods" IsChecked="{Binding Health.ModsEnabledInGame}" Margin="0,0,0,6" />
+                                <ui:ToggleSwitch Content="Allow script mods" IsChecked="{Binding Health.ScriptModsEnabledInGame}" />
                             </StackPanel>
-                            <TextBlock Text="Die Spieleinstellungen (Options.ini) gibt es noch nicht – bitte das Spiel einmal starten und wieder beenden.">
+                            <TextBlock Text="The game settings (Options.ini) don't exist yet – please start the game once and close it again.">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
                                         <Style.Triggers>
@@ -122,18 +122,18 @@
                     <DockPanel>
                         <Border Style="{StaticResource StepNumber}"><TextBlock Text="4" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" /></Border>
                         <StackPanel>
-                            <TextBlock Text="Sicherung" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="Backup" Style="{StaticResource SectionHeader}" />
                             <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,6"
-                                       Text="Spielstände gehen durch fehlerhafte Mods oder Updates am ehesten verloren. Automatische Sicherungen behalten pro Slot nur die neuesten Stände." />
-                            <CheckBox Content="Spielstände vor jedem Spielstart sichern" IsChecked="{Binding Saves.BackupSavesBeforePlay}" Margin="0,0,0,4" />
-                            <CheckBox Content="Bibliothek (Tray) vor jedem Spielstart spiegeln" IsChecked="{Binding Saves.BackupTrayBeforePlay}" Margin="0,0,0,6"
-                                      ToolTip="Kopiert nur neue oder geänderte Dateien. Überschriebene und gelöschte Einträge bleiben 30 Tage in „Ältere Stände“." />
+                                       Text="Saves are most likely to be lost through faulty mods or updates. Automatic backups only keep the newest versions per slot." />
+                            <CheckBox Content="Back up saves before every game start" IsChecked="{Binding Saves.BackupSavesBeforePlay}" Margin="0,0,0,4" />
+                            <CheckBox Content="Mirror the library (Tray) before every game start" IsChecked="{Binding Saves.BackupTrayBeforePlay}" Margin="0,0,0,6"
+                                      ToolTip="Only copies new or changed files. Overwritten and deleted items stay in “Ältere Stände” (older versions) for 30 days." />
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Text="Zusätzlich automatisch:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="Additionally, automatically:" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <ComboBox Width="150" ItemsSource="{Binding Saves.IntervalOptions}" SelectedItem="{Binding Saves.Interval}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <ui:Button Content="Jetzt erste Sicherung anlegen" Icon="{ui:SymbolIcon Save24}" Command="{Binding Saves.BackupNowCommand}" Margin="0,0,10,0" />
+                                <ui:Button Content="Create first backup now" Icon="{ui:SymbolIcon Save24}" Command="{Binding Saves.BackupNowCommand}" Margin="0,0,10,0" />
                                 <TextBlock Text="{Binding Saves.AutoBackupStatus}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>
@@ -145,12 +145,12 @@
                     <DockPanel>
                         <Border Style="{StaticResource StepNumber}"><TextBlock Text="5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" /></Border>
                         <StackPanel>
-                            <TextBlock Text="Überblick" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="Summary" Style="{StaticResource SectionHeader}" />
                             <TextBlock Text="{Binding Health.Summary}" Margin="0,4,0,8" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal">
-                                <ui:Button Content="Alle sicheren beheben" Icon="{ui:SymbolIcon Wrench24}" Command="{Binding Health.FixAllSafeCommand}" Margin="0,0,6,0"
-                                           ToolTip="Behebt alle Probleme, bei denen nichts verloren gehen kann (alles lässt sich über den Verlauf rückgängig machen)." />
-                                <ui:Button Content="Details in der Übersicht" Icon="{ui:SymbolIcon HeartPulse24}" Command="{Binding ShowOverviewCommand}" />
+                                <ui:Button Content="Fix all safe ones" Icon="{ui:SymbolIcon Wrench24}" Command="{Binding Health.FixAllSafeCommand}" Margin="0,0,6,0"
+                                           ToolTip="Fixes all problems where nothing can be lost (everything can be undone from the history)." />
+                                <ui:Button Content="Details in the overview" Icon="{ui:SymbolIcon HeartPulse24}" Command="{Binding ShowOverviewCommand}" />
                             </StackPanel>
                         </StackPanel>
                     </DockPanel>
@@ -159,7 +159,7 @@
         </ScrollViewer>
 
         <Border Grid.Row="2" Padding="18,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-            <ui:Button Content="Fertig" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Primary" HorizontalAlignment="Right" MinWidth="120"
+            <ui:Button Content="Done" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Primary" HorizontalAlignment="Right" MinWidth="120"
                        Command="{Binding FinishCommand}" />
         </Border>
     </Grid>

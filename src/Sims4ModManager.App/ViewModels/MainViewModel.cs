@@ -25,6 +25,7 @@ public partial class MainViewModel : ObservableObject
     private readonly AppSettingsStore _settingsStore = new();
     private readonly ProfileStore _profileStore = new();
     private readonly ModNotesStore _notes = new();
+    private readonly ConflictDecisionStore _conflictDecisions = new();
     private readonly ModSnapshotStore _snapshots = new();
 
     /// <summary>Per-mod notes/tags/reason/group store, for the "why is this here" export.</summary>
@@ -62,7 +63,7 @@ public partial class MainViewModel : ObservableObject
     private string newProfileName = string.Empty;
 
     [ObservableProperty]
-    private string conflictSummary = L.F("Konflikte: {0}", 0);
+    private string conflictSummary = L.F("Conflicts: {0}", 0);
 
     [ObservableProperty]
     private ConflictGroupViewModel? selectedConflictGroup;
@@ -106,23 +107,23 @@ public partial class MainViewModel : ObservableObject
     /// Asks the view to commit any in-progress DataGrid cell edit right away. Raised before a mod
     /// toggle touches the Mods collection: the checkbox click that triggered the toggle leaves the
     /// grid's underlying CollectionView with an open edit transaction, and rebuilding/refreshing
-    /// that collection while the transaction is still open throws ("'Refresh' ist während einer
-    /// AddNew- oder EditItem-Transaktion nicht zulässig") - reliably reproducible by toggling a
+    /// that collection while the transaction is still open throws ("'Refresh' is not allowed during an
+    /// AddNew or EditItem transaction") - reliably reproducible by toggling a
     /// second mod before the first one's rescan has applied.
     /// </summary>
     public event Action? ModEditCommitNeeded;
 
     // --- Mod list filtering -------------------------------------------------------------------
 
-    public static readonly string FilterAll = L.T("Alle");
-    public static readonly string FilterEnabled = L.T("Aktiv");
-    public static readonly string FilterDisabled = L.T("Deaktiviert");
-    public static readonly string FilterPartial = L.T("Teilweise aktiv");
-    public static readonly string FilterConflicts = L.T("Mit Konflikten");
-    public static readonly string FilterUsedInLibrary = L.T("In Bibliothek verwendet");
-    public static readonly string FilterWithNotes = L.T("Mit Notizen");
-    public static readonly string FilterReplacesGame = L.T("Ersetzt Spielinhalte");
-    public static readonly string FilterFavorites = L.T("Favoriten");
+    public static readonly string FilterAll = L.T("All");
+    public static readonly string FilterEnabled = L.T("Active");
+    public static readonly string FilterDisabled = L.T("Disabled");
+    public static readonly string FilterPartial = L.T("Partially enabled");
+    public static readonly string FilterConflicts = L.T("With conflicts");
+    public static readonly string FilterUsedInLibrary = L.T("Used in library");
+    public static readonly string FilterWithNotes = L.T("With notes");
+    public static readonly string FilterReplacesGame = L.T("Replaces game content");
+    public static readonly string FilterFavorites = L.T("Favorites");
 
     public IReadOnlyList<string> ModFilters { get; } = new[]
     {
@@ -138,7 +139,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string modFilter = FilterAll;
 
-    /// <summary>"123 von 2266 Mods" - shown next to the filter.</summary>
+    /// <summary>"123 of 2266 mods" - shown next to the filter.</summary>
     [ObservableProperty]
     private string modCountLabel = string.Empty;
 
@@ -149,7 +150,7 @@ public partial class MainViewModel : ObservableObject
     {
         ModsView.Refresh();
         int visible = ModsView.Cast<object>().Count();
-        ModCountLabel = visible == Mods.Count ? L.F("{0} Mods", Mods.Count) : L.F("{0} von {1} Mods", visible, Mods.Count);
+        ModCountLabel = visible == Mods.Count ? L.F("{0} mods", Mods.Count) : L.F("{0} of {1} mods", visible, Mods.Count);
     }
 
     private bool MatchesModFilter(ModEntryViewModel mod)
@@ -194,7 +195,7 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Shows the bulk-tag bar once more than one row is selected.</summary>
     public bool HasMultiSelection => SelectedMods.Count > 1;
 
-    public string BulkSelectionLabel => L.F("{0} Mods ausgewählt:", SelectedMods.Count);
+    public string BulkSelectionLabel => L.F("{0} mods selected:", SelectedMods.Count);
 
     [ObservableProperty]
     private string bulkTagText = string.Empty;
@@ -225,7 +226,7 @@ public partial class MainViewModel : ObservableObject
             mod.SetNote(note);
         }
         RefreshSelectedModDetails();
-        StatusMessage = L.F("Tag „{0}“ zu {1} Mod(s) hinzugefügt.", tag, SelectedMods.Count);
+        StatusMessage = L.F("Tag “{0}” added to {1} mod(s).", tag, SelectedMods.Count);
         if (ModFilter == FilterWithNotes)
             RefreshModsView();
     }
@@ -249,8 +250,8 @@ public partial class MainViewModel : ObservableObject
         }
         RefreshSelectedModDetails();
         StatusMessage = removed > 0
-            ? L.F("Tag „{0}“ von {1} Mod(s) entfernt.", tag, removed)
-            : L.F("Kein ausgewählter Mod hatte den Tag „{0}“.", tag);
+            ? L.F("Tag “{0}” removed from {1} mod(s).", tag, removed)
+            : L.F("No selected mod had the tag “{0}”.", tag);
         if (ModFilter == FilterWithNotes)
             RefreshModsView();
     }
@@ -274,7 +275,7 @@ public partial class MainViewModel : ObservableObject
             mod.SetNote(note);
         }
         RefreshSelectedModDetails();
-        StatusMessage = L.F("{0} Mod(s) zur Gruppe „{1}“ hinzugefügt.", SelectedMods.Count, group);
+        StatusMessage = L.F("{0} mod(s) added to group “{1}”.", SelectedMods.Count, group);
     }
 
     /// <summary>Takes every selected mod out of its "always enable together" group, if any.</summary>
@@ -297,15 +298,19 @@ public partial class MainViewModel : ObservableObject
         }
         RefreshSelectedModDetails();
         StatusMessage = cleared > 0
-            ? L.F("{0} Mod(s) aus ihrer Gruppe entfernt.", cleared)
-            : L.T("Kein ausgewählter Mod war Teil einer Gruppe.");
+            ? L.F("{0} mod(s) removed from their group.", cleared)
+            : L.T("No selected mod was part of a group.");
     }
 
     /// <summary>Re-reads the open details panel's note fields after a bulk edit, in case it's part of the selection.</summary>
     private void RefreshSelectedModDetails()
     {
         if (SelectedMod is { } mod && SelectedMods.Contains(mod))
+        {
+            if (ModDetails?.IsDirty == true)
+                ModDetails.SaveNotesCommand.Execute(null); // don't drop typed-but-unsaved notes
             ModDetails = new ModDetailsViewModel(this, _notes, mod);
+        }
     }
 
     // --- Selected mod (details panel) ---------------------------------------------------------------
@@ -316,7 +321,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private ModDetailsViewModel? modDetails;
 
-    /// <summary>0 = "Details", 1 = "Konflikte" on the right of the mod list.</summary>
+    /// <summary>0 = "Details", 1 = "Conflicts" on the right of the mod list.</summary>
     [ObservableProperty]
     private int modSideTabIndex;
 
@@ -424,13 +429,13 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task ShowShortcutsAsync() => _dialogs.ShowAsync(L.T("Tastenkürzel"), L.T(
-        "F5 – Mods neu einlesen\n" +
-        "Strg+Z – Letzte Aktion rückgängig machen\n" +
-        "Strg+F – Mods durchsuchen (im Mods-Tab)\n" +
-        "Strg+K – Überall suchen (Mods, Bibliothek, Spielstände)\n" +
-        "Esc – aktives Suchfeld leeren\n" +
-        "Enter – bestes Ergebnis der Überall-Suche öffnen"));
+    private Task ShowShortcutsAsync() => _dialogs.ShowAsync(L.T("Keyboard shortcuts"), L.T(
+        "F5 – Rescan mods\n" +
+        "Ctrl+Z – Undo the last action\n" +
+        "Ctrl+F – Search mods (Mods tab)\n" +
+        "Ctrl+K – Search everywhere (mods, library, saves)\n" +
+        "Esc – clear the active search box\n" +
+        "Enter – open the top result of the everywhere search"));
 
     // --- Portable settings backup (export/import for moving to a new PC) ---------------------------
 
@@ -440,25 +445,25 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ToggleBackupMenu() => IsBackupMenuOpen = !IsBackupMenuOpen;
 
-    private const string BackupFileFilter = "Sims4ModManager-Sicherung (*.s4mmbackup.json)|*.s4mmbackup.json|Alle Dateien (*.*)|*.*";
+    private const string BackupFileFilter = "Sims4ModManager backup (*.s4mmbackup.json)|*.s4mmbackup.json|All files (*.*)|*.*";
 
     [RelayCommand]
     private void ExportBackup()
     {
         IsBackupMenuOpen = false;
-        string? path = _dialogs.PickSaveFile(L.T("Sicherung exportieren"), L.T(BackupFileFilter),
-            $"Sims4ModManager-Sicherung-{DateTime.Now:yyyy-MM-dd}.s4mmbackup.json");
+        string? path = _dialogs.PickSaveFile(L.T("Export backup"), L.T(BackupFileFilter),
+            $"Sims4ModManager-Backup-{DateTime.Now:yyyy-MM-dd}.s4mmbackup.json");
         if (path is null)
             return;
         try
         {
             var backup = PortableBackupService.Capture(_settingsStore, _notes, _profileStore);
             PortableBackupService.SaveToFile(backup, path);
-            StatusMessage = L.F("Sicherung gespeichert: {0}", path);
+            StatusMessage = L.F("Backup saved: {0}", path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusMessage = L.F("Sicherung konnte nicht gespeichert werden: {0}", ex.Message);
+            StatusMessage = L.F("Backup could not be saved: {0}", ex.Message);
         }
     }
 
@@ -466,28 +471,44 @@ public partial class MainViewModel : ObservableObject
     private async Task ImportBackupAsync()
     {
         IsBackupMenuOpen = false;
-        string? path = _dialogs.PickFiles(L.T("Sicherung importieren"), L.T(BackupFileFilter)).FirstOrDefault();
+        string? path = _dialogs.PickFiles(L.T("Import backup"), L.T(BackupFileFilter)).FirstOrDefault();
         if (path is null)
             return;
 
         var backup = PortableBackupService.TryLoadFromFile(path);
         if (backup is null)
         {
-            StatusMessage = L.T("Diese Datei ist keine gültige Sims4ModManager-Sicherung.");
+            StatusMessage = L.T("This file isn't a valid Sims4ModManager backup.");
             return;
         }
 
         bool confirmed = await _dialogs.ConfirmAsync(
-            L.T("Sicherung importieren"),
-            L.F("Einstellungen, {0} Notiz(en)/Favorit(en) und {1} Profil(e) werden übernommen (bestehende Profile mit " +
-                "gleichem Namen werden ersetzt). Die App startet danach neu.", backup.Notes.Count, backup.Profiles.Count),
-            L.T("Importieren & neu starten"), L.T("Abbrechen"));
+            L.T("Import backup"),
+            L.F("Settings, {0} note(s)/favorite(s) and {1} profile(s) will be applied (existing profiles with the same name are replaced). The app will then restart.", backup.Notes.Count, backup.Profiles.Count),
+            L.T("Import & restart"), L.T("Cancel"));
         if (!confirmed)
             return;
 
-        PortableBackupService.Apply(backup, _settingsStore, _notes, _profileStore);
-        if (Environment.ProcessPath is { } exe)
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        try
+        {
+            PortableBackupService.Apply(backup, _settingsStore, _notes, _profileStore);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = L.F("Backup could not be saved: {0}", ex.Message);
+            return;
+        }
+
+        try
+        {
+            if (Environment.ProcessPath is { } exe)
+                Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            App.Log(ex);
+            return; // restart failed: stay open instead of quitting the app
+        }
         System.Windows.Application.Current.Shutdown();
     }
 
@@ -503,12 +524,12 @@ public partial class MainViewModel : ObservableObject
     {
         string target = L.IsGerman ? L.English : L.German;
         bool restart = await _dialogs.ConfirmAsync(
-            L.IsGerman ? L.T("Switch to English") : L.T("Auf Deutsch umstellen"),
+            L.IsGerman ? "Switch to English" : "Auf Deutsch umstellen",
             L.IsGerman
-                ? L.T("The app restarts in English. Your mods, profiles and settings stay as they are.\n\n(Die App startet auf Englisch neu.)")
-                : L.T("Die App startet auf Deutsch neu. Mods, Profile und Einstellungen bleiben unverändert.\n\n(The app restarts in German.)"),
-            L.IsGerman ? L.T("Restart now") : L.T("Jetzt neu starten"),
-            L.IsGerman ? "Cancel" : L.T("Abbrechen"));
+                ? "The app restarts in English. Your mods, profiles and settings stay as they are.\n\n(Die App startet auf Englisch neu.)"
+                : "Die App startet auf Deutsch neu. Mods, Profile und Einstellungen bleiben unverändert.\n\n(The app restarts in German.)",
+            L.IsGerman ? "Restart now" : "Jetzt neu starten",
+            L.IsGerman ? "Cancel" : "Abbrechen");
         if (!restart)
             return;
         _settingsStore.TryUpdate(s => s.Language = target);
@@ -526,28 +547,28 @@ public partial class MainViewModel : ObservableObject
     public ModSnapshotStore Snapshots => _snapshots;
     public AppSettingsStore Settings => _settingsStore;
 
-    /// <summary>The "Verlauf" tab.</summary>
+    /// <summary>The "History" tab.</summary>
     public HistoryViewModel History { get; }
 
-    /// <summary>The "Übersicht" tab (health check).</summary>
+    /// <summary>The "Overview" tab (health check).</summary>
     public HealthViewModel Health { get; }
 
-    /// <summary>The "Diagnose" tab (error logs, 50/50 test).</summary>
+    /// <summary>The "Diagnostics" tab (error logs, 50/50 test).</summary>
     public DiagnoseViewModel Diagnose { get; }
 
-    /// <summary>The "Spielstände" tab.</summary>
+    /// <summary>The "Saves" tab.</summary>
     public SavesViewModel Saves { get; }
 
-    /// <summary>The "Katalog" tab; also provides categories and creators to the other tabs.</summary>
+    /// <summary>The "Catalog" tab; also provides categories and creators to the other tabs.</summary>
     public CatalogViewModel Catalog { get; }
 
-    /// <summary>The "Speicherplatz" tab.</summary>
+    /// <summary>The "Storage" tab.</summary>
     public StorageViewModel Storage { get; }
 
     /// <summary>Search box in the title bar.</summary>
     public SearchViewModel Search { get; }
 
-    /// <summary>Tab "Spiel": game index, default replacements, recolors without mesh.</summary>
+    /// <summary>Tab "Game": game index, default replacements, recolors without mesh.</summary>
     public GameViewModel Game { get; }
 
     /// <summary>Tab "CurseForge" › "Updates": checks installed CurseForge mods for newer releases.</summary>
@@ -588,54 +609,56 @@ public partial class MainViewModel : ObservableObject
 
         string question = proposal.Action == ResolutionAction.DisableFile
             ? $"{vm.Explanation}{Environment.NewLine}{Environment.NewLine}" +
-              L.F("„{0}“ wird deaktiviert (umbenannt, nicht gelöscht).", ConflictResolver.Label(proposal.Change))
+              L.F("“{0}” will be disabled (renamed, not deleted).", ConflictResolver.Label(proposal.Change))
             : $"{vm.Explanation}{Environment.NewLine}{Environment.NewLine}" +
-              L.T("Das Package wird dafür neu geschrieben. Die Originaldatei wird vorher gesichert.");
-        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(vm.Title, question + Environment.NewLine + UndoHint, L.T("Anwenden")))
+              L.T("The package is rewritten for this. The original file is backed up first.");
+        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(vm.Title, question + Environment.NewLine + UndoHint, L.T("Apply")))
             return;
 
         ResolutionResult result;
-        using (var recorder = Journal.Begin(L.F("Konflikt gelöst: {0}", vm.ActionLabel)))
+        using (var recorder = Journal.Begin(L.F("Conflict solved: {0}", vm.ActionLabel)))
             result = ConflictResolver.Apply(proposal, recorder);
+        if (result.Success)
+            RecordApplied(proposal);
 
         AfterChange();
-        StatusMessage = result.Success ? $"{L.T(result.Message)} {UndoHint}" : L.F("Fehler: {0}", L.T(result.Message));
+        StatusMessage = result.Success ? $"{L.T(result.Message)} {UndoHint}" : L.F("Error: {0}", L.T(result.Message));
     }
 
     /// <summary>Applies every safe proposal (disable duplicates, older versions, NonHQ variants, merged-set leftovers) in one undoable step.</summary>
     [RelayCommand]
     private async Task ApplySafeProposalsAsync()
     {
-        var safe = ConflictResolver.SafeProposals(_lastReport);
+        var safe = _conflictDecisions.Filter(ConflictResolver.SafeProposals(_lastReport));
         if (safe.Count == 0)
         {
-            await _dialogs.ShowAsync(L.T("Sichere Lösungen"), L.T("Es gibt keine Konflikte, die sich gefahrlos automatisch lösen lassen."));
+            await _dialogs.ShowAsync(L.T("Safe solutions"), L.T("There are no conflicts that can be solved automatically without risk."));
             return;
         }
 
         var byKind = safe.GroupBy(p => p.Kind).Select(g => $"• {ResolutionProposalViewModel.FormatKind(g.Key)}: {g.Count()}");
-        string message = L.F("{0} Datei(en) werden deaktiviert (umbenannt, nicht gelöscht) – jeweils nur, wenn ihr Inhalt an anderer Stelle vollständig oder in besserer Version vorhanden ist:", safe.Count) +
+        string message = L.F("{0} file(s) will be disabled (renamed, not deleted) – each only if its content exists elsewhere completely or in a better version:", safe.Count) +
                          Environment.NewLine + string.Join(Environment.NewLine, byKind) + Environment.NewLine + Environment.NewLine +
-                         L.T("Überschreibungen zwischen verschiedenen Mods werden nicht angetastet – die bitte einzeln prüfen.") +
-                         Environment.NewLine + L.T("Alles lässt sich in einem Schritt über den Verlauf rückgängig machen.");
-        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Sichere Lösungen anwenden"), message, L.T("Anwenden")))
+                         L.T("Overrides between different mods are not touched – please check those one by one.") +
+                         Environment.NewLine + L.T("Everything can be undone in one step from the history.");
+        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Apply safe solutions"), message, L.T("Apply")))
             return;
 
         int ok = 0;
         var errors = new List<string>();
-        using (var recorder = Journal.Begin(L.F("{0} Konflikte automatisch gelöst", safe.Count)))
+        using (var recorder = Journal.Begin(L.F("{0} conflicts solved automatically", safe.Count)))
         {
             foreach (var proposal in safe)
             {
                 var result = ConflictResolver.Apply(proposal, recorder);
-                if (result.Success) ok++;
+                if (result.Success) { ok++; RecordApplied(proposal); }
                 else errors.Add(L.T(result.Message));
             }
         }
 
         AfterChange();
-        StatusMessage = L.F("{0} Datei(en) deaktiviert.", ok) +
-                        (errors.Count > 0 ? " " + L.F("{0} Fehler: {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + $" {UndoHint}";
+        StatusMessage = L.F("{0} file(s) disabled.", ok) +
+                        (errors.Count > 0 ? " " + L.F("{0} error(s): {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + $" {UndoHint}";
     }
 
     /// <summary>Exports every conflict group, its affected resources and the resolver's recommended fix as a shareable document.</summary>
@@ -644,12 +667,12 @@ public partial class MainViewModel : ObservableObject
     {
         if (_lastReport.Groups.Count == 0)
         {
-            StatusMessage = L.T("Keine Konflikte zwischen aktiven Mods.");
+            StatusMessage = L.T("No conflicts between enabled mods.");
             return;
         }
 
-        string? path = _dialogs.PickSaveFile(L.T("Konfliktbericht exportieren"), "Textdatei|*.txt|CSV-Tabelle (Excel)|*.csv",
-            L.F("Sims4-Konfliktbericht {0:yyyy-MM-dd}.txt", DateTime.Now));
+        string? path = _dialogs.PickSaveFile(L.T("Export conflict report"), L.T("Text file|*.txt|CSV table (Excel)|*.csv"),
+            L.F("Sims4-conflict-report {0:yyyy-MM-dd}.txt", DateTime.Now));
         if (path is null)
             return;
 
@@ -657,17 +680,17 @@ public partial class MainViewModel : ObservableObject
         try
         {
             ConflictReportExporter.Write(_lastReport, _allProposals, path, format);
-            StatusMessage = L.F("Konfliktbericht exportiert: {0}", path);
+            StatusMessage = L.F("Conflict report exported: {0}", path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusMessage = L.F("Export fehlgeschlagen: {0}", ex.Message);
+            StatusMessage = L.F("Export failed: {0}", ex.Message);
         }
     }
 
     private ConflictReport _lastReport = ConflictReport.Empty;
 
-    /// <summary>The "Bibliothek" tab; refreshed after every mod rescan.</summary>
+    /// <summary>The "Library" tab; refreshed after every mod rescan.</summary>
     public TrayViewModel Tray { get; }
 
     /// <summary>Mods from the last scan (enabled and disabled), shared with the library tab.</summary>
@@ -761,7 +784,7 @@ public partial class MainViewModel : ObservableObject
         string? section = ChangelogReader.SectionFor(current);
         if (section is null)
             return;
-        await _dialogs.ShowAsync(L.F("Neu in Version {0}", current), ChangelogReader.ToPlainText(section));
+        await _dialogs.ShowAsync(L.F("New in version {0}", current), ChangelogReader.ToPlainText(section));
     }
 
     /// <summary>Marks the mods that replace game content (icon + filter in the mod list).</summary>
@@ -771,7 +794,7 @@ public partial class MainViewModel : ObservableObject
         foreach (var mod in Mods)
         {
             mod.GameReplacementTooltip = byMod.TryGetValue(mod.Model, out var list)
-                ? L.T("Ersetzt Spielinhalte: ") + string.Join("; ", list.Select(r => r.Summary).Distinct().Take(3))
+                ? L.T("Replaces game content: ") + string.Join("; ", list.Select(r => r.Summary).Distinct().Take(3))
                 : null;
         }
         if (ModFilter == FilterReplacesGame)
@@ -843,15 +866,15 @@ public partial class MainViewModel : ObservableObject
         {
             var withoutMods = folders.FirstOrDefault();
             StatusMessage = withoutMods is null
-                ? L.T("Kein Sims 4-Datenordner gefunden. Bitte den Mods-Ordner manuell auswählen.")
-                : L.F("Sims 4-Datenordner gefunden ({0}), aber noch ohne Mods-Ordner. Das Spiel einmal starten oder den Ordner „Mods“ dort anlegen.", withoutMods.Path);
+                ? L.T("No Sims 4 data folder found. Please select the Mods folder manually.")
+                : L.F("Sims 4 data folder found ({0}), but without a Mods folder yet. Start the game once or create the folder “Mods” there.", withoutMods.Path);
             return;
         }
 
         SetModsPath(best.ModsPath);
         int others = folders.Count(f => f.ModsFolderExists) - 1;
-        StatusMessage = L.F("Mods-Ordner erkannt: {0}", best.ModsPath) +
-                        (others > 0 ? " " + L.F("({0} weitere Installation(en) in der Auswahlliste)", others) : "") +
+        StatusMessage = L.F("Mods folder detected: {0}", best.ModsPath) +
+                        (others > 0 ? " " + L.F("({0} more installation(s) in the list)", others) : "") +
                         $" – {StatusMessage}";
     }
 
@@ -884,7 +907,7 @@ public partial class MainViewModel : ObservableObject
         TakeDailySnapshot();
     }
 
-    /// <summary>Once a day the state of the Mods folder is recorded for "Was hat sich geändert?".</summary>
+    /// <summary>Once a day the state of the Mods folder is recorded for "What has changed?".</summary>
     private void TakeDailySnapshot()
     {
         string? path = ModsPath;
@@ -898,12 +921,42 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
+    /// <summary>Bumped by every scan; an async scan result is dropped if a newer scan started meanwhile.</summary>
+    private int _scanVersion;
+
+    private readonly Core.Health.ScanHistoryStore _scanHistoryStore = new();
+
+    /// <summary>Scan samples of the earlier app runs plus this run's startup scan (once recorded); feeds the Overview's file budget and trend.</summary>
+    public IReadOnlyList<Core.Health.ScanSample> ScanHistory { get; private set; } = Array.Empty<Core.Health.ScanSample>();
+
+    /// <summary>The sample recorded by the previous app run, for "files added since last time".</summary>
+    public Core.Health.ScanSample? PreviousRunSample { get; private set; }
+
+    private void RecordStartupScan(IReadOnlyList<ModEntry> scanned, long scanMs)
+    {
+        try
+        {
+            PreviousRunSample = _scanHistoryStore.Record(new Core.Health.ScanSample
+            {
+                Utc = DateTime.UtcNow,
+                FileCount = Core.Health.ModBudget.Count(scanned).Total,
+                ScanMs = scanMs
+            });
+            ScanHistory = _scanHistoryStore.Load();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            App.Log(ex); // the history is a nicety - never let it break the scan
+        }
+    }
+
     private void RescanCore()
     {
+        _scanVersion++;
         string? selectedId = SelectedMod?.Id;
         if (ModsPath is null || !Directory.Exists(ModsPath))
         {
-            StatusMessage = L.T("Mods-Ordner existiert nicht.");
+            StatusMessage = L.T("Mods folder does not exist.");
             _currentMods = Array.Empty<ModEntry>();
             _loadOrderRanks = new Dictionary<string, int>();
             Mods.Clear();
@@ -945,12 +998,18 @@ public partial class MainViewModel : ObservableObject
         }
         else
         {
+            int version = ++_scanVersion;
+            var stopwatch = Stopwatch.StartNew();
             var (scanned, report, ranks) = await Task.Run(() =>
             {
                 var mods = ModScanner.Scan(path);
                 return (mods, ConflictDetector.FindConflicts(mods), ComputeLoadOrderRanks(path, mods));
             });
+            stopwatch.Stop();
+            if (version != _scanVersion)
+                return; // a newer scan has already been applied (or is running) - don't overwrite it
             _loadOrderRanks = ranks;
+            RecordStartupScan(scanned, stopwatch.ElapsedMilliseconds);
             ApplyScanResult(scanned, report, selectedId: null);
         }
 
@@ -989,11 +1048,14 @@ public partial class MainViewModel : ObservableObject
         }
         else
         {
+            int version = ++_scanVersion;
             var (scanned, report, ranks) = await Task.Run(() =>
             {
                 var mods = ModScanner.Scan(path);
                 return (mods, ConflictDetector.FindConflicts(mods), ComputeLoadOrderRanks(path, mods));
             });
+            if (version != _scanVersion)
+                return; // a newer scan has already been applied (or is running) - don't overwrite it
             _loadOrderRanks = ranks;
             ApplyScanResult(scanned, report, selectedId);
         }
@@ -1056,28 +1118,105 @@ public partial class MainViewModel : ObservableObject
         }
 
         ShowConflicts(report);
-        RefreshModsView(); // after ShowConflicts: the "Mit Konflikten" filter needs the conflict flags
+        RefreshModsView(); // after ShowConflicts: the "With conflicts" filter needs the conflict flags
         SelectedMod = selectedId is null ? null : Mods.FirstOrDefault(m => m.Id == selectedId);
 
         // Mod files placed next to the Mods folder instead of inside it are silently ignored by the game.
         var misplaced = ModsPath is null ? Array.Empty<string>()
             : ModsFolderLocator.TryGetGameDataFolder(ModsPath)?.MisplacedModFiles ?? Array.Empty<string>();
         foreach (var file in misplaced)
-            ScanWarnings.Add(L.F("{0} liegt außerhalb des Mods-Ordners ({1}) und wird vom Spiel nicht geladen.", Path.GetFileName(file), Path.GetDirectoryName(file)));
+            ScanWarnings.Add(L.F("{0} is outside the Mods folder ({1}) and is not loaded by the game.", Path.GetFileName(file), Path.GetDirectoryName(file)));
 
         int enabledCount = _currentMods.Count(m => m.IsEnabled);
-        StatusMessage = L.F("{0} Mods gefunden, {1} aktiv, {2} Konfliktgruppe(n) mit {3} Konflikt(en).",
-                            _currentMods.Count, enabledCount, report.Groups.Count, report.TotalItemCount) +
-                        (report.UnreadableFiles.Count > 0 ? " " + L.F("{0} Datei(en) nicht lesbar.", report.UnreadableFiles.Count) : "") +
-                        (misplaced.Count > 0 ? " " + L.F("{0} Mod-Datei(en) außerhalb des Mods-Ordners.", misplaced.Count) : "");
+        StatusMessage = L.F("{0} mods found, {1} enabled, {2} conflict group(s) with {3} conflict(s).",
+                            _currentMods.Count, enabledCount, _lastReport.Groups.Count, _lastReport.TotalItemCount) +
+                        (report.UnreadableFiles.Count > 0 ? " " + L.F("{0} file(s) not readable.", report.UnreadableFiles.Count) : "") +
+                        (misplaced.Count > 0 ? " " + L.F("{0} mod file(s) outside the Mods folder.", misplaced.Count) : "");
     }
 
-    private void ShowConflicts(ConflictReport report)
+    private ConflictReport _fullReport = ConflictReport.Empty;
+    private IReadOnlyList<ConflictGroup> _dismissedGroups = Array.Empty<ConflictGroup>();
+
+    /// <summary>Dismissed conflict groups and already-applied resolutions that are currently hidden; each can be restored.</summary>
+    public ObservableCollection<DismissedConflictViewModel> DismissedConflicts { get; } = new();
+
+    /// <summary>Shows the report minus dismissed groups (they are listed under "Dismissed" instead).</summary>
+    private void ShowConflicts(ConflictReport fullReport)
+    {
+        _fullReport = fullReport;
+        var (visible, dismissed) = _conflictDecisions.Filter(fullReport);
+        _dismissedGroups = dismissed;
+        ShowVisibleConflicts(visible);
+    }
+
+    private void RefreshDecidedList(IEnumerable<ResolutionProposal> rawProposals)
+    {
+        DismissedConflicts.Clear();
+        foreach (var group in _dismissedGroups)
+            DismissedConflicts.Add(new DismissedConflictViewModel(ConflictDecisionKind.Dismissed,
+                ConflictDecisionStore.SignatureOf(group), string.Join(" ↔ ", group.Mods.Select(m => m.DisplayName))));
+        foreach (var proposal in rawProposals.Where(_conflictDecisions.IsApplied)
+                     .DistinctBy(ConflictDecisionStore.KeyOf))
+            DismissedConflicts.Add(new DismissedConflictViewModel(ConflictDecisionKind.Applied,
+                ConflictDecisionStore.KeyOf(proposal), proposal.Title));
+    }
+
+    /// <summary>Hides the selected group from the list and counts without touching any mod file; survives restarts.</summary>
+    [RelayCommand]
+    private void DismissConflict()
+    {
+        if (SelectedConflictGroup is not { } vm)
+            return;
+        try
+        {
+            _conflictDecisions.Dismiss(vm.Model);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = L.F("Error: {0}", ex.Message);
+            return;
+        }
+        ShowConflicts(_fullReport);
+        StatusMessage = L.T("Conflict dismissed. It stays hidden until another mod joins the overlap; restore it under “Dismissed”.");
+    }
+
+    [RelayCommand]
+    private void RestoreConflict(DismissedConflictViewModel? item)
+    {
+        if (item is null)
+            return;
+        try
+        {
+            _conflictDecisions.Forget(item.Kind, item.Key);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = L.F("Error: {0}", ex.Message);
+            return;
+        }
+        ShowConflicts(_fullReport);
+    }
+
+    private void RecordApplied(ResolutionProposal proposal)
+    {
+        try
+        {
+            _conflictDecisions.RecordApplied(proposal);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Non-essential history; the resolution itself already succeeded.
+        }
+    }
+
+    private void ShowVisibleConflicts(ConflictReport report)
     {
         // Proposals first: selecting a group below shows its proposals.
         _lastReport = report;
-        _allProposals = ConflictResolver.ProposeAll(report);
-        SafeProposalCount = ConflictResolver.SafeProposals(report).Count;
+        var rawProposals = ConflictResolver.ProposeAll(report);
+        _allProposals = _conflictDecisions.Filter(rawProposals);
+        SafeProposalCount = _conflictDecisions.Filter(ConflictResolver.SafeProposals(report)).Count;
+        RefreshDecidedList(rawProposals);
 
         ConflictGroups.Clear();
         foreach (var group in report.Groups)
@@ -1085,7 +1224,7 @@ public partial class MainViewModel : ObservableObject
         SelectedConflictGroup = ConflictGroups.FirstOrDefault();
         HasConflicts = report.Groups.Count > 0;
 
-        // Mark conflicting mods in the list (warning icon + "Mit Konflikten" filter).
+        // Mark conflicting mods in the list (warning icon + "With conflicts" filter).
         var conflictsByMod = report.Groups
             .SelectMany(g => g.Mods.Select(m => (Mod: m, Group: g)))
             .GroupBy(x => x.Mod)
@@ -1093,22 +1232,22 @@ public partial class MainViewModel : ObservableObject
         foreach (var mod in Mods)
         {
             mod.ConflictTooltip = conflictsByMod.TryGetValue(mod.Model, out var groups)
-                ? L.F("Konflikte mit: {0} ({1} Ressourcen) – Details rechts unter „Konflikte“.",
+                ? L.F("Conflicts with: {0} ({1} resources) – details on the right under “Conflicts”.",
                     string.Join(", ", groups.SelectMany(g => g.Mods).Where(m => m != mod.Model).Select(m => m.DisplayName).Distinct().Take(5)),
                     groups.Sum(g => g.Items.Count))
                 : null;
         }
 
         int highCount = report.Groups.Count(g => g.Severity == ConflictSeverity.High);
-        ConflictSummary = L.F("Konflikte: {0} Gruppe(n), davon {1} schwer", report.Groups.Count, highCount);
+        ConflictSummary = L.F("Conflicts: {0} group(s), {1} of them severe", report.Groups.Count, highCount);
         if (report.IgnoredIdenticalCount > 0)
-            ConflictSummary += " " + L.F("({0} identische Duplikate ignoriert)", report.IgnoredIdenticalCount);
+            ConflictSummary += " " + L.F("({0} identical duplicates ignored)", report.IgnoredIdenticalCount);
 
         ScanWarnings.Clear();
         foreach (var unreadable in report.UnreadableFiles)
         {
-            string what = unreadable.File.Kind == ModFileKind.Script ? L.T("Skript-Archiv") : L.T("Package");
-            ScanWarnings.Add(L.F("{0}: {1} – {2} nicht lesbar, nicht auf Konflikte geprüft (beschädigt oder gesperrt?)",
+            string what = unreadable.File.Kind == ModFileKind.Script ? L.T("Script archive") : L.T("Package");
+            ScanWarnings.Add(L.F("{0}: {1} – {2} not readable, not checked for conflicts (damaged or locked?)",
                 unreadable.Mod.DisplayName, unreadable.File.RelativePathInMod, what));
         }
     }
@@ -1124,9 +1263,9 @@ public partial class MainViewModel : ObservableObject
         RescanMods();
 
         if (corrected)
-            StatusMessage = L.T("Sims 4-Datenordner gewählt – verwende den darin liegenden Mods-Ordner.") + " " + StatusMessage;
+            StatusMessage = L.T("Sims 4 data folder chosen – using the Mods folder inside it.") + " " + StatusMessage;
         if (!saved)
-            StatusMessage += " " + L.T("Achtung: Einstellungen konnten nicht gespeichert werden.");
+            StatusMessage += " " + L.T("Warning: settings could not be saved.");
     }
 
     [RelayCommand]
@@ -1141,7 +1280,7 @@ public partial class MainViewModel : ObservableObject
             return;
 
         var failures = new List<ToggleFailure>();
-        string description = enable ? L.T("Alle Mods aktiviert") : L.T("Alle Mods deaktiviert");
+        string description = enable ? L.T("All mods enabled") : L.T("All mods disabled");
         using (var recorder = Journal.Begin(description))
         {
             foreach (var mod in _currentMods)
@@ -1157,14 +1296,35 @@ public partial class MainViewModel : ObservableObject
 
         AfterChange();
         StatusMessage = failures.Count > 0
-            ? L.F("{0} Datei(en) konnten nicht umgeschaltet werden (evtl. Spiel geöffnet).", failures.Count)
+            ? L.F("{0} file(s) could not be switched (game open?).", failures.Count)
             : $"{description}. {UndoHint}";
     }
+
+    private readonly SemaphoreSlim _toggleGate = new(1, 1);
 
     private async void OnModToggleRequested(ModEntryViewModel vm, bool enable)
     {
         ModEditCommitNeeded?.Invoke();
 
+        // Serialize overlapping toggles (second click while the first is still asking/rescanning).
+        await _toggleGate.WaitAsync();
+        try
+        {
+            await ToggleModCoreAsync(vm, enable);
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            StatusMessage = L.F("Error: {0}", ex.Message);
+        }
+        finally
+        {
+            _toggleGate.Release();
+        }
+    }
+
+    private async Task ToggleModCoreAsync(ModEntryViewModel vm, bool enable)
+    {
         // "Always enable together" group: other mods sharing vm's group name that aren't already in
         // the target state toggle along with it, as one journaled action.
         string? group = _notes.Get(vm.Id)?.Group;
@@ -1179,19 +1339,19 @@ public partial class MainViewModel : ObservableObject
         // for vm and every grouped mate that would be disabled along with it.
         var affected = mates.Length == 0 ? new[] { vm.Model } : new[] { vm.Model }.Concat(mates).ToArray();
         var savesUsing = enable ? new List<string>() : affected.SelectMany(Saves.SavesUsing).Distinct().ToList();
-        if (savesUsing.Count > 0 && !await _dialogs.ConfirmAsync(L.T("Wird in Spielständen verwendet"),
-                L.F("„{0}“ wird in {1} verwendet. Ohne diesen CC fehlen dort Kleidung, Haare oder Objekte (beim Speichern werden sie durch Standardinhalte ersetzt).",
-                    vm.DisplayName, string.Join(", ", savesUsing)) + "\n\n" + L.T("Trotzdem deaktivieren?"),
-                L.T("Deaktivieren"), destructive: true))
+        if (savesUsing.Count > 0 && !await _dialogs.ConfirmAsync(L.T("Used in saves"),
+                L.F("“{0}” is used in {1}. Without this CC, clothes, hair or objects will be missing there (on saving they are replaced with default content).",
+                    vm.DisplayName, string.Join(", ", savesUsing)) + "\n\n" + L.T("Disable anyway?"),
+                L.T("Disable"), destructive: true))
         {
             RescanMods(); // puts the checkbox back
             return;
         }
 
         string description = mates.Length == 0
-            ? (enable ? L.F("„{0}“ aktiviert", vm.DisplayName) : L.F("„{0}“ deaktiviert", vm.DisplayName))
-            : (enable ? L.F("„{0}“ und {1} gruppierte Mod(s) aktiviert", vm.DisplayName, mates.Length)
-                      : L.F("„{0}“ und {1} gruppierte Mod(s) deaktiviert", vm.DisplayName, mates.Length));
+            ? (enable ? L.F("“{0}” enabled", vm.DisplayName) : L.F("“{0}” disabled", vm.DisplayName))
+            : (enable ? L.F("“{0}” and {1} grouped mod(s) enabled", vm.DisplayName, mates.Length)
+                      : L.F("“{0}” and {1} grouped mod(s) disabled", vm.DisplayName, mates.Length));
 
         var failures = new List<ToggleFailure>();
         using (var recorder = Journal.Begin(description))
@@ -1210,7 +1370,7 @@ public partial class MainViewModel : ObservableObject
         await RescanModsAsync();
         History.Refresh(selectNewest: true);
         if (failures.Count > 0)
-            StatusMessage = L.F("Fehler: {0}", string.Join("; ", failures.Select(f => $"{Path.GetFileName(f.FilePath)}: {f.Message}")));
+            StatusMessage = L.F("Error: {0}", string.Join("; ", failures.Select(f => $"{Path.GetFileName(f.FilePath)}: {f.Message}")));
         else if (mates.Length > 0)
             StatusMessage = description;
     }
@@ -1223,9 +1383,9 @@ public partial class MainViewModel : ObservableObject
     {
         if (!Core.Game.GameInfo.IsGameRunning())
             return true;
-        return await _dialogs.ConfirmAsync(L.T("Sims 4 läuft"),
-            L.T("Sims 4 ist gerade geöffnet. Dateien, die das Spiel benutzt, lassen sich dann nicht ändern, und alle Änderungen wirken erst nach einem Neustart des Spiels.") +
-            Environment.NewLine + Environment.NewLine + L.T("Am besten zuerst das Spiel beenden. Trotzdem fortfahren?"), L.T("Trotzdem fortfahren"));
+        return await _dialogs.ConfirmAsync(L.T("The Sims 4 is running"),
+            L.T("The Sims 4 is currently open. Files the game uses cannot be changed, and all changes only take effect after restarting the game.") +
+            Environment.NewLine + Environment.NewLine + L.T("Best close the game first. Continue anyway?"), L.T("Continue anyway"));
     }
 
     // --- Sorting (collections) -----------------------------------------------------------------------
@@ -1237,7 +1397,7 @@ public partial class MainViewModel : ObservableObject
             return;
         if (!Catalog.HasData)
         {
-            StatusMessage = L.T("Der Katalog wird noch aufgebaut – bitte gleich noch einmal versuchen.");
+            StatusMessage = L.T("The catalog is still being built – please try again in a moment.");
             return;
         }
         var window = new SortWindow(new SortViewModel(this)) { Owner = System.Windows.Application.Current.MainWindow };
@@ -1249,19 +1409,31 @@ public partial class MainViewModel : ObservableObject
     {
         if (!mod.IsFolder || mod.ContainsScript)
             return;
-        if (!await _dialogs.ConfirmAsync(L.T("Als Sammelordner behandeln"),
-                L.F("„{0}“ wird zum Sammelordner: jede Datei und jeder Unterordner darin erscheint danach als eigener Mod und lässt sich einzeln schalten. Dateien werden nicht verschoben – es wird nur eine Markierungsdatei angelegt.", mod.DisplayName),
-                L.T("Umwandeln")))
+        if (!await _dialogs.ConfirmAsync(L.T("Treat as collection folder"),
+                L.F("“{0}” becomes a collection folder: every file and subfolder in it then appears as a mod of its own and can be toggled separately. No files are moved – only a marker file is created.", mod.DisplayName),
+                L.T("Convert")))
             return;
 
         string marker = Path.Combine(mod.AbsolutePath, ModScanner.CollectionMarker);
-        string source = Path.Combine(Path.GetTempPath(), "s4mm-sammlung.txt");
-        File.WriteAllText(source, L.T("Sammelordner des Sims 4 Mod Managers: jede Datei und jeder Unterordner hier ist ein eigener Mod."));
-        using (var recorder = Journal.Begin(L.F("„{0}“ als Sammelordner markiert", mod.DisplayName)))
-            recorder.CopyIn(source, marker);
-        File.Delete(source);
+        string source = Path.Combine(Path.GetTempPath(), "s4mm-collection.txt");
+        try
+        {
+            File.WriteAllText(source, L.T("Collection folder of the Sims 4 Mod Manager: every file and subfolder here is a mod of its own."));
+            using (var recorder = Journal.Begin(L.F("“{0}” marked as collection folder", mod.DisplayName)))
+                recorder.CopyIn(source, marker);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = L.F("Error: {0}", ex.Message);
+            return;
+        }
+        finally
+        {
+            try { File.Delete(source); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { App.Log(ex); }
+        }
         AfterChange();
-        StatusMessage = L.F("„{0}“ ist jetzt ein Sammelordner.", mod.DisplayName) + " " + UndoHint;
+        StatusMessage = L.F("“{0}” is now a collection folder.", mod.DisplayName) + " " + UndoHint;
     }
 
     /// <summary>
@@ -1292,20 +1464,20 @@ public partial class MainViewModel : ObservableObject
             return;
 
         string target = targetCollection.Trim().Trim('\\', '/');
-        string targetLabel = target.Length == 0 ? L.T("den Mods-Ordner") : L.F("den Sammelordner „{0}“", target);
+        string targetLabel = target.Length == 0 ? L.T("the Mods folder") : L.F("the collection folder “{0}”", target);
 
         ModMoveResult result;
-        using (var recorder = Journal.Begin(L.F("„{0}“ in {1} verschoben", mod.DisplayName, targetLabel)))
+        using (var recorder = Journal.Begin(L.F("“{0}” moved into {1}", mod.DisplayName, targetLabel)))
             result = ModMover.Move(mod, ModsPath, target, recorder);
 
         if (!result.Success)
         {
-            StatusMessage = result.Reason ?? L.T("Verschieben nicht möglich.");
+            StatusMessage = result.Reason ?? L.T("Can't move it.");
             return;
         }
 
         AfterChange();
-        StatusMessage = L.F("„{0}“ in {1} verschoben.", mod.DisplayName, targetLabel) + " " + UndoHint;
+        StatusMessage = L.F("“{0}” moved into {1}.", mod.DisplayName, targetLabel) + " " + UndoHint;
     }
 
     /// <summary>
@@ -1313,7 +1485,7 @@ public partial class MainViewModel : ObservableObject
     /// siblings (same collection folder), renaming with the community's numeric load-order prefix
     /// convention (000_, 010_, ...) - see <see cref="LoadOrderReorderPlanner"/>. Only touches files
     /// that already share a folder: dragging between different collections is refused in favor of the
-    /// existing "Verschieben …" action, since changing both a mod's folder and its load-order position
+    /// existing "Move …" action, since changing both a mod's folder and its load-order position
     /// in one step is a bigger, less predictable change than either alone.
     /// </summary>
     public async Task ReorderModAsync(ModEntryViewModel dragged, ModEntryViewModel target)
@@ -1322,7 +1494,7 @@ public partial class MainViewModel : ObservableObject
             return;
         if (!string.Equals(dragged.Model.Collection, target.Model.Collection, StringComparison.OrdinalIgnoreCase))
         {
-            StatusMessage = L.T("Ziehen funktioniert nur innerhalb desselben Ordners – zum Verschieben zwischen Sammelordnern bitte „Verschieben …“ benutzen.");
+            StatusMessage = L.T("Dragging only works within the same folder – to move between collection folders, please use “Move …”.");
             return;
         }
 
@@ -1345,18 +1517,18 @@ public partial class MainViewModel : ObservableObject
         var renames = LoadOrderReorderPlanner.Plan(items, fromIndex, toIndex);
         if (renames.Count == 0)
         {
-            StatusMessage = L.T("Die Ladereihenfolge ändert sich dadurch nicht.");
+            StatusMessage = L.T("This does not change the load order.");
             return;
         }
 
-        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Ladereihenfolge ändern"),
-                L.F("{0} Datei(en)/Ordner werden umbenannt, um „{1}“ an die neue Position zu bringen. ", renames.Count, dragged.DisplayName) +
-                L.T("Eigene Notizen, Tags und Favoriten wandern automatisch mit; gespeicherte Profile, die den alten Namen referenzieren, tun das nicht und müssten neu gespeichert werden.") +
-                Environment.NewLine + Environment.NewLine + UndoHint, L.T("Umbenennen")))
+        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Change load order"),
+                L.F("{0} file(s)/folder(s) will be renamed to move “{1}” to the new position. ", renames.Count, dragged.DisplayName) +
+                L.T("Your own notes, tags and favorites move along automatically; saved profiles that reference the old name do not, and would need to be saved again.") +
+                Environment.NewLine + Environment.NewLine + UndoHint, L.T("Rename")))
             return;
 
         var errors = new List<string>();
-        using (var recorder = Journal.Begin(L.F("Ladereihenfolge geändert: {0}", dragged.DisplayName)))
+        using (var recorder = Journal.Begin(L.F("Load order changed: {0}", dragged.DisplayName)))
         {
             foreach (var rename in renames)
             {
@@ -1382,8 +1554,8 @@ public partial class MainViewModel : ObservableObject
         }
 
         AfterChange();
-        StatusMessage = L.F("{0} Datei(en)/Ordner umbenannt.", renames.Count - errors.Count) +
-                        (errors.Count > 0 ? " " + L.F("{0} Fehler: {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") +
+        StatusMessage = L.F("{0} file(s)/folder(s) renamed.", renames.Count - errors.Count) +
+                        (errors.Count > 0 ? " " + L.F("{0} error(s): {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") +
                         " " + UndoHint;
     }
 
@@ -1391,7 +1563,7 @@ public partial class MainViewModel : ObservableObject
 
     private DownloadWatcher? _downloadWatcher;
 
-    /// <summary>A finished Sims 4 download waiting for "Installieren" (shown as a banner).</summary>
+    /// <summary>A finished Sims 4 download waiting for "Install" (shown as a banner).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PendingDownloadName), nameof(HasPendingDownload))]
     private string? pendingDownload;
@@ -1442,7 +1614,7 @@ public partial class MainViewModel : ObservableObject
     private void DismissPendingDownload() => PendingDownload = null;
 
     /// <summary>Appended to status messages after changes: every change can be undone.</summary>
-    public static string UndoHint => L.T("Rückgängig: Tab „Verlauf“ oder Strg+Z.");
+    public static string UndoHint => L.T("Undo: “History” tab or Ctrl+Z.");
 
     /// <summary>Rescans the mods and refreshes the history after an action changed files.</summary>
     public void AfterChange()
@@ -1471,7 +1643,7 @@ public partial class MainViewModel : ObservableObject
         string name = NewProfileName.Trim();
         if (string.IsNullOrEmpty(name))
         {
-            StatusMessage = L.T("Bitte einen Profilnamen eingeben.");
+            StatusMessage = L.T("Please enter a profile name.");
             return;
         }
 
@@ -1483,7 +1655,7 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusMessage = L.F("Profil „{0}“ konnte nicht gespeichert werden: {1}", name, ex.Message);
+            StatusMessage = L.F("Profile “{0}” could not be saved: {1}", name, ex.Message);
             return;
         }
 
@@ -1491,55 +1663,65 @@ public partial class MainViewModel : ObservableObject
         _settingsStore.TryUpdate(s => s.LastProfileName = name);
         NewProfileName = string.Empty;
         StatusMessage = overwriting
-            ? L.F("Profil „{0}“ aktualisiert ({1} aktive Mods).", name, profile.EnabledModIds.Count)
-            : L.F("Profil „{0}“ gespeichert ({1} aktive Mods).", name, profile.EnabledModIds.Count);
+            ? L.F("Profile “{0}” updated ({1} enabled mods).", name, profile.EnabledModIds.Count)
+            : L.F("Profile “{0}” saved ({1} enabled mods).", name, profile.EnabledModIds.Count);
     }
 
     [RelayCommand]
-    /// <summary>Applies a profile by name (used by "Spielen").</summary>
+    /// <summary>Applies a profile by name (used by "Play").</summary>
     public Task ApplyProfileByNameAsync(string name)
     {
         SelectedProfileName = ProfileNames.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
         return ApplySelectedProfileAsync();
     }
 
+    /// <summary>Like <see cref="ApplyProfileByNameAsync"/>, but reports whether the profile was applied without errors.</summary>
+    public Task<bool> TryApplyProfileByNameAsync(string name)
+    {
+        SelectedProfileName = ProfileNames.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+        return ApplySelectedProfileCoreAsync();
+    }
+
     [RelayCommand]
-    private async Task ApplySelectedProfileAsync()
+    private async Task ApplySelectedProfileAsync() => await ApplySelectedProfileCoreAsync();
+
+    private async Task<bool> ApplySelectedProfileCoreAsync()
     {
         if (SelectedProfileName is null)
         {
-            StatusMessage = L.T("Kein Profil ausgewählt.");
-            return;
+            StatusMessage = L.T("No profile selected.");
+            return false;
         }
 
         var profile = _profileStore.Load(SelectedProfileName);
         if (profile is null)
         {
-            StatusMessage = L.T("Profil konnte nicht geladen werden.");
-            return;
+            StatusMessage = L.T("Profile could not be loaded.");
+            return false;
         }
 
         if (!await EnsureGameClosedAsync())
-            return;
+            return false;
 
         ProfileApplyResult result;
-        using (var recorder = Journal.Begin(L.F("Profil „{0}“ angewendet", profile.Name)))
+        using (var recorder = Journal.Begin(L.F("Profile “{0}” applied", profile.Name)))
             result = ProfileStore.Apply(profile, _currentMods, recorder);
         AfterChange();
 
         var notes = new List<string>();
         if (result.Failures.Count > 0)
-            notes.Add(L.F("{0} Datei(en) konnten nicht umgeschaltet werden (evtl. Spiel geöffnet)", result.Failures.Count));
+            notes.Add(L.F("{0} file(s) could not be switched (game open?)", result.Failures.Count));
         if (result.MissingModIds.Count > 0)
-            notes.Add(L.F("{0} Mod(s) aus dem Profil sind nicht mehr vorhanden ({1})", result.MissingModIds.Count,
+            notes.Add(L.F("{0} mod(s) from the profile no longer exist ({1})", result.MissingModIds.Count,
                 string.Join(", ", result.MissingModIds.Take(3)) + (result.MissingModIds.Count > 3 ? ", …" : "")));
         if (profile.ModsPath is not null && ModsPath is not null
             && !string.Equals(ModsFolderLocator.NormalizePath(profile.ModsPath), ModsFolderLocator.NormalizePath(ModsPath), StringComparison.OrdinalIgnoreCase))
-            notes.Add(L.F("Profil wurde für einen anderen Mods-Ordner erstellt ({0})", profile.ModsPath));
+            notes.Add(L.F("profile was created for another Mods folder ({0})", profile.ModsPath));
 
         StatusMessage = notes.Count == 0
-            ? L.F("Profil „{0}“ angewendet.", profile.Name) + " " + UndoHint
-            : L.F("Profil „{0}“ angewendet.", profile.Name) + " " + L.F("Hinweis: {0}.", string.Join("; ", notes));
+            ? L.F("Profile “{0}” applied.", profile.Name) + " " + UndoHint
+            : L.F("Profile “{0}” applied.", profile.Name) + " " + L.F("Note: {0}.", string.Join("; ", notes));
+        return result.Failures.Count == 0;
     }
 
     [RelayCommand]
@@ -1555,12 +1737,12 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusMessage = L.F("Profil „{0}“ konnte nicht gelöscht werden: {1}", name, ex.Message);
+            StatusMessage = L.F("Profile “{0}” could not be deleted: {1}", name, ex.Message);
             return;
         }
 
         SelectedProfileName = null; // also clears the remembered last profile
         RefreshProfiles();
-        StatusMessage = L.F("Profil „{0}“ gelöscht.", name);
+        StatusMessage = L.F("Profile “{0}” deleted.", name);
     }
 }

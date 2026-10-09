@@ -84,7 +84,7 @@ public sealed class BisectSession
             Units = units,
             Candidates = Enumerable.Range(0, units.Count).ToList()
         };
-        state.Log.Add(L.F("Start: {0} Testeinheiten ({1} Dateien).", units.Count, units.Sum(u => u.Count)));
+        state.Log.Add(L.F("Start: {0} test units ({1} files).", units.Count, units.Sum(u => u.Count)));
         PrepareNextTest(state, recorder);
         return state;
     }
@@ -99,7 +99,7 @@ public sealed class BisectSession
         state.Candidates = problemStillThere
             ? state.Candidates.Except(tested).ToList()   // culprit is among the enabled half
             : tested.ToList();                           // disabling this half fixed it
-        state.Log.Add(L.F("Runde {0}: Problem {1} → {2} Verdächtige übrig.", state.Round, (problemStillThere ? L.T("noch da") : "weg"), state.Candidates.Count));
+        state.Log.Add(L.F("Round {0}: problem {1} → {2} suspects left.", state.Round, (problemStillThere ? L.T("still there") : "weg"), state.Candidates.Count));
 
         if (state.IsFinished)
         {
@@ -133,7 +133,7 @@ public sealed class BisectSession
         SetUnits(state, Enumerable.Range(0, state.Units.Count).Except(half), enable: true, recorder);
         SetUnits(state, half, enable: false, recorder);
         state.DisabledForTest = half;
-        state.Log.Add(L.F("Runde {0}: {1} von {2} Verdächtigen deaktiviert.", state.Round, half.Count, state.Candidates.Count));
+        state.Log.Add(L.F("Round {0}: {1} of {2} suspects disabled.", state.Round, half.Count, state.Candidates.Count));
         Save(state);
     }
 

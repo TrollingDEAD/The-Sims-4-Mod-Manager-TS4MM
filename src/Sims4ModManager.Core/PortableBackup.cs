@@ -79,6 +79,10 @@ public static class PortableBackupService
     /// </summary>
     public static void Apply(PortableBackup backup, AppSettingsStore settingsStore, ModNotesStore notes, ProfileStore profiles)
     {
+        // Validate everything first, so a damaged backup is rejected before anything is changed.
+        if (!Normalize(backup))
+            throw new InvalidDataException("The backup file is incomplete or from a newer app version.");
+
         var p = backup.Settings;
         settingsStore.TryUpdate(s =>
         {
@@ -105,5 +109,26 @@ public static class PortableBackupService
 
     public static void SaveToFile(PortableBackup backup, string path) => JsonFile.WriteAtomic(path, backup);
 
-    public static PortableBackup? TryLoadFromFile(string path) => JsonFile.TryRead<PortableBackup>(path);
+    public static PortableBackup? TryLoadFromFile(string path)
+    {
+        var backup = JsonFile.TryRead<PortableBackup>(path);
+        return backup is not null && Normalize(backup) ? backup : null;
+    }
+
+    /// <summary>
+    /// Replaces missing lists with empty ones and drops null entries. Returns false if the backup
+    /// cannot be applied (no settings block, unknown format version).
+    /// </summary>
+    private static bool Normalize(PortableBackup backup)
+    {
+        if (backup.Settings is null || backup.FormatVersion < 1 || backup.FormatVersion > PortableBackup.CurrentFormatVersion)
+            return false;
+
+        backup.Settings.TrustedScripts = backup.Settings.TrustedScripts?.Where(t => !string.IsNullOrWhiteSpace(t)).ToList() ?? new List<string>();
+        backup.Notes = backup.Notes is null
+            ? new Dictionary<string, ModNote>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, ModNote>(backup.Notes.Where(kv => kv.Value is not null), StringComparer.OrdinalIgnoreCase);
+        backup.Profiles = backup.Profiles?.Where(pr => pr is not null && !string.IsNullOrWhiteSpace(pr.Name)).ToList() ?? new List<ModProfile>();
+        return true;
+    }
 }

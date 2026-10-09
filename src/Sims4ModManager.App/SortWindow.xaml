@@ -2,7 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="Mods-Ordner sortieren" Width="760" Height="640" MinWidth="560" MinHeight="460"
+                 Title="Sort Mods folder" Width="760" Height="640" MinWidth="560" MinHeight="460"
                  Icon="Resources/app.ico"
                  WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica" WindowCornerPreference="Round" ResizeMode="CanResize">
@@ -11,7 +11,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <ui:TitleBar Title="Mods-Ordner sortieren" ShowMinimize="False" ShowMaximize="False">
+        <ui:TitleBar Title="Sort Mods folder" ShowMinimize="False" ShowMaximize="False">
             <ui:TitleBar.Icon>
                 <ui:SymbolIcon Symbol="TextSortAscending24" />
             </ui:TitleBar.Icon>
@@ -28,15 +28,15 @@
             </Grid.RowDefinitions>
 
             <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,10"
-                       Text="Ordnet die Mods nach Inhalt in Ordner wie „CAS - Haare“, „Objekte“ oder „Skript-Mods“ ein – auf Wunsch mit einem Unterordner pro Ersteller. Jeder Mod bleibt dabei einzeln schaltbar, Profile und Notizen bleiben erhalten. Skript-Dateien liegen höchstens einen Ordner tief, Packages höchstens fünf (sonst lädt das Spiel sie nicht). Alles lässt sich in einem Schritt über den Verlauf rückgängig machen." />
+                       Text="Sorts the mods by content into folders like “CAS - Hair”, “Objects” or “Script mods” – optionally with a subfolder per creator. Every mod can still be toggled on its own, profiles and notes are kept. Script files stay at most one folder deep, packages at most five (otherwise the game does not load them). Everything can be undone in one step from the history." />
 
             <WrapPanel Grid.Row="1" Margin="0,0,0,10">
-                <CheckBox Content="Unterordner pro Ersteller" IsChecked="{Binding ByCreator}" Margin="0,0,18,0"
-                          ToolTip="z. B. „CAS - Haare\Simstrouble“. Ohne erkannten Ersteller landet der Mod direkt im Kategorie-Ordner." />
-                <CheckBox Content="Ordner (Sets) mit verschieben" IsChecked="{Binding IncludeFolders}" Margin="0,0,18,0"
-                          ToolTip="Mod-Ordner werden als Ganzes in die Kategorie ihres Hauptinhalts verschoben. Ordner mit Skripten bleiben immer, wo sie sind." />
-                <CheckBox Content="Bereits sortierte neu einordnen" IsChecked="{Binding Resort}"
-                          ToolTip="Auch Mods, die schon in einem Sammelordner liegen, erneut einsortieren (z. B. nach Umschalten der Ersteller-Ordner)." />
+                <CheckBox Content="Subfolder per creator" IsChecked="{Binding ByCreator}" Margin="0,0,18,0"
+                          ToolTip="e.g. “CAS - Hair\Simstrouble”. Without a detected creator the mod goes directly into the category folder." />
+                <CheckBox Content="Also move folders (sets)" IsChecked="{Binding IncludeFolders}" Margin="0,0,18,0"
+                          ToolTip="Mod folders are moved as a whole into the category of their main content. Folders with scripts always stay where they are." />
+                <CheckBox Content="Re-sort already sorted ones" IsChecked="{Binding Resort}"
+                          ToolTip="Also re-sort mods that are already in a collection folder (e.g. after switching creator folders on or off)." />
             </WrapPanel>
 
             <TextBlock Grid.Row="2" Text="{Binding Summary}" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
@@ -75,8 +75,8 @@
             <ui:ProgressRing Grid.Row="4" IsIndeterminate="True" Height="24" Width="24" HorizontalAlignment="Left" Margin="0,10,0,0"
                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
             <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-                <ui:Button Content="Abbrechen" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
-                <ui:Button Content="Jetzt sortieren" Icon="{ui:SymbolIcon TextSortAscending24}" Appearance="Primary"
+                <ui:Button Content="Cancel" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+                <ui:Button Content="Sort now" Icon="{ui:SymbolIcon TextSortAscending24}" Appearance="Primary"
                            Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" />
             </StackPanel>
         </Grid>

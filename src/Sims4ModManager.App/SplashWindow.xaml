@@ -45,7 +45,7 @@
                 </Path.Resources>
             </Path>
 
-            <TextBlock Text="Wird geladen …" HorizontalAlignment="Center" Style="{StaticResource CaptionText}" />
+            <TextBlock Text="Loading …" HorizontalAlignment="Center" Style="{StaticResource CaptionText}" />
         </StackPanel>
     </Border>
 </Window>

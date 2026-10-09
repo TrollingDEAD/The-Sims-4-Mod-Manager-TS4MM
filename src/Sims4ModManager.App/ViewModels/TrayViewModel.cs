@@ -14,15 +14,15 @@ using Sims4ModManager.Core.Localization;
 namespace Sims4ModManager.App.ViewModels;
 
 /// <summary>
-/// The "Bibliothek" tab: library items from the Tray folder, the CC each one uses (matched against
+/// The "Library" tab: library items from the Tray folder, the CC each one uses (matched against
 /// the mods scanned by <see cref="MainViewModel"/>), download installation, housekeeping, export,
 /// deletion with backup and folder backups. Heavy work runs in the background.
 /// </summary>
 public partial class TrayViewModel : ObservableObject
 {
-    public static readonly string AllTypes = L.T("Alle");
-    public static readonly string OnlyProblems = L.T("Nur Probleme");
-    public static readonly string OnlyDisabledCc = L.T("Mit deaktiviertem CC");
+    public static readonly string AllTypes = L.T("All");
+    public static readonly string OnlyProblems = L.T("Problems only");
+    public static readonly string OnlyDisabledCc = L.T("With disabled CC");
 
     private readonly MainViewModel _main;
     private readonly IDialogService _dialogs;
@@ -50,7 +50,7 @@ public partial class TrayViewModel : ObservableObject
     [ObservableProperty] private string typeFilter = AllTypes;
     [ObservableProperty] private TrayItemViewModel? selectedItem;
     [ObservableProperty] private string? trayPath;
-    [ObservableProperty] private string summary = L.T("Bibliothek wird geladen …");
+    [ObservableProperty] private string summary = L.T("Loading library …");
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string busyText = string.Empty;
 
@@ -99,15 +99,16 @@ public partial class TrayViewModel : ObservableObject
 
         if (trayPath is null)
         {
+            IsBusy = false; // a superseded refresh no longer resets it
             Items.Clear();
             Issues.Clear();
-            Summary = L.T("Kein Tray-Ordner gefunden – der Mods-Ordner liegt nicht in einem Sims 4-Datenordner.");
+            Summary = L.T("No Tray folder found – the Mods folder is not inside a Sims 4 data folder.");
             _main.ApplyTrayUsage(new Dictionary<ModEntry, int>());
             return;
         }
 
         IsBusy = true;
-        BusyText = L.T("Bibliothek wird analysiert …");
+        BusyText = L.T("Analyzing library …");
         try
         {
             var (library, cc, issues) = await Task.Run(() =>
@@ -135,9 +136,9 @@ public partial class TrayViewModel : ObservableObject
             int lots = library.Items.Count(i => i.Type == TrayItemType.Lot);
             int rooms = library.Items.Count(i => i.Type == TrayItemType.Room);
             int broken = library.Items.Count(i => !i.IsComplete);
-            Summary = L.F("{0} Haushalt(e), {1} Grundstück(e), {2} Raum/Räume", households, lots, rooms) +
-                      (broken > 0 ? L.F(" – {0} unvollständig", broken) : "") +
-                      (issues.Count > 0 ? L.F(" – {0} Datei(en) am falschen Ort", issues.Count) : "");
+            Summary = L.F("{0} household(s), {1} lot(s), {2} room(s)", households, lots, rooms) +
+                      (broken > 0 ? L.F(" – {0} incomplete", broken) : "") +
+                      (issues.Count > 0 ? L.F(" – {0} file(s) in the wrong place", issues.Count) : "");
 
             var usage = cc.Values
                 .SelectMany(refs => refs.Select(r => r.Mod).Distinct())
@@ -153,7 +154,7 @@ public partial class TrayViewModel : ObservableObject
         await ApplyGameChecksAsync();
     }
 
-    /// <summary>Required packs and missing content per item - needs the game index (tab "Spiel").</summary>
+    /// <summary>Required packs and missing content per item - needs the game index (tab "Game").</summary>
     public async Task ApplyGameChecksAsync()
     {
         var index = _main.Game.Index;
@@ -172,8 +173,8 @@ public partial class TrayViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallDownloadsAsync()
     {
-        var files = _dialogs.PickFiles(L.T("Downloads installieren (Archive, Tray- oder Mod-Dateien)"),
-            L.T("Sims 4-Downloads|*.zip;*.rar;*.7z;*.package;*.ts4script;*.trayitem;*.householdbinary;*.blueprint;*.room;*.hhi;*.sgi;*.bpi;*.rmi|Alle Dateien|*.*"));
+        var files = _dialogs.PickFiles(L.T("Install downloads (archives, Tray or mod files)"),
+            L.T("Sims 4 downloads|*.zip;*.rar;*.7z;*.package;*.ts4script;*.trayitem;*.householdbinary;*.blueprint;*.room;*.hhi;*.sgi;*.bpi;*.rmi|All files|*.*"));
         if (files.Count > 0)
             await InstallAsync(files);
     }
@@ -181,7 +182,7 @@ public partial class TrayViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallDownloadFolderAsync()
     {
-        string? folder = _dialogs.PickFolder(L.T("Entpackten Download-Ordner installieren"));
+        string? folder = _dialogs.PickFolder(L.T("Install extracted download folder"));
         if (folder is not null)
             await InstallAsync(new[] { folder });
     }
@@ -200,7 +201,7 @@ public partial class TrayViewModel : ObservableObject
         string? trayPath = ResolveTrayPath(modsPath);
         if (modsPath is null || trayPath is null)
         {
-            await _dialogs.ShowAsync(L.T("Downloads installieren"), L.T("Es ist kein gültiger Sims 4-Mods-Ordner ausgewählt."));
+            await _dialogs.ShowAsync(L.T("Install downloads"), L.T("No valid Sims 4 Mods folder is selected."));
             return;
         }
 
@@ -214,7 +215,7 @@ public partial class TrayViewModel : ObservableObject
             return;
 
         IsBusy = true;
-        BusyText = L.T("Download wird geprüft …");
+        BusyText = L.T("Checking download …");
         InstallPlan? plan = null;
         try
         {
@@ -222,24 +223,24 @@ public partial class TrayViewModel : ObservableObject
 
             if (plan.NothingToDo)
             {
-                await _dialogs.ShowAsync(L.T("Downloads installieren"),
-                    L.T("Alles ist bereits installiert – es gibt nichts zu tun.") + FormatWarnings(plan));
+                await _dialogs.ShowAsync(L.T("Install downloads"),
+                    L.T("Everything is already installed – nothing to do.") + FormatWarnings(plan));
                 return;
             }
 
-            if (!await _dialogs.ConfirmAsync(L.T("Downloads installieren"), FormatPlan(plan), L.T("Installieren")))
+            if (!await _dialogs.ConfirmAsync(L.T("Install downloads"), FormatPlan(plan), L.T("Install")))
                 return;
 
-            BusyText = L.T("Dateien werden kopiert …");
-            string what = sources.Count == 1 ? Path.GetFileName(sources[0].TrimEnd('\\', '/')) : L.F("{0} Downloads", sources.Count);
+            BusyText = L.T("Copying files …");
+            string what = sources.Count == 1 ? Path.GetFileName(sources[0].TrimEnd('\\', '/')) : L.F("{0} downloads", sources.Count);
             var result = await Task.Run(() =>
             {
-                using var recorder = _main.Journal.Begin(L.F("Installiert: {0}", what));
+                using var recorder = _main.Journal.Begin(L.F("Installed: {0}", what));
                 return TrayInstaller.Execute(plan, recorder: recorder);
             });
-            _main.StatusMessage = L.F("{0} Datei(en) installiert, {1} übersprungen.", result.Installed, result.Skipped) +
-                                  (result.Errors.Count > 0 ? L.F(" {0} Fehler: {1}", result.Errors.Count, string.Join("; ", result.Errors.Take(3))) : "") +
-                                  (skipGateForLiveInstall ? " " + L.T("Sims 4 läuft noch – der neue Mod erscheint erst nach einem Neustart des Spiels.") : "") +
+            _main.StatusMessage = L.F("{0} file(s) installed, {1} skipped.", result.Installed, result.Skipped) +
+                                  (result.Errors.Count > 0 ? L.F(" {0} error(s): {1}", result.Errors.Count, string.Join("; ", result.Errors.Take(3))) : "") +
+                                  (skipGateForLiveInstall ? " " + L.T("Sims 4 is still running – the new mod only appears after the game restarts.") : "") +
                                   $" {MainViewModel.UndoHint}";
         }
         finally
@@ -255,17 +256,17 @@ public partial class TrayViewModel : ObservableObject
     {
         var lines = new List<string>
         {
-            L.T("Folgendes wird installiert:"),
-            L.F("• Tray (Bibliothek): {0} neue Datei(en)", plan.Count(InstallTargetKind.Tray, InstallStatus.New)),
-            L.F("• Mods (CC): {0} neue Datei(en)", plan.Count(InstallTargetKind.Mods, InstallStatus.New))
+            L.T("The following will be installed:"),
+            L.F("• Tray (library): {0} new file(s)", plan.Count(InstallTargetKind.Tray, InstallStatus.New)),
+            L.F("• Mods (CC): {0} new file(s)", plan.Count(InstallTargetKind.Mods, InstallStatus.New))
         };
 
         int already = plan.Entries.Count(e => e.Status == InstallStatus.AlreadyInstalled && e.Kind != InstallTargetKind.Ignored);
         int conflicts = plan.Entries.Count(e => e.Status == InstallStatus.Conflict);
         int ignored = plan.Entries.Count(e => e.Kind == InstallTargetKind.Ignored);
-        if (already > 0) lines.Add(L.F("• Bereits vorhanden (wird übersprungen): {0}", already));
-        if (conflicts > 0) lines.Add(L.F("• Andere Datei gleichen Namens vorhanden (wird NICHT überschrieben): {0}", conflicts));
-        if (ignored > 0) lines.Add(L.F("• Keine Sims 4-Dateien (ignoriert): {0}", ignored));
+        if (already > 0) lines.Add(L.F("• Already there (will be skipped): {0}", already));
+        if (conflicts > 0) lines.Add(L.F("• Other file with the same name exists (will NOT be overwritten): {0}", conflicts));
+        if (ignored > 0) lines.Add(L.F("• Not Sims 4 files (ignored): {0}", ignored));
 
         var modTargets = plan.Entries
             .Where(e => e.Kind == InstallTargetKind.Mods && e.Status == InstallStatus.New)
@@ -274,15 +275,15 @@ public partial class TrayViewModel : ObservableObject
             .Take(3)
             .ToList();
         if (modTargets.Count > 0)
-            lines.Add(L.T("CC-Zielordner: ") + string.Join(", ", modTargets));
+            lines.Add(L.T("CC target folder: ") + string.Join(", ", modTargets));
 
-        return string.Join(Environment.NewLine, lines) + FormatWarnings(plan) + Environment.NewLine + Environment.NewLine + "Fortfahren?";
+        return string.Join(Environment.NewLine, lines) + FormatWarnings(plan) + Environment.NewLine + Environment.NewLine + L.T("Continue?");
     }
 
     private static string FormatWarnings(InstallPlan plan) =>
         plan.Warnings.Count == 0
             ? string.Empty
-            : Environment.NewLine + Environment.NewLine + "Hinweise:" + Environment.NewLine +
+            : Environment.NewLine + Environment.NewLine + L.T("Notes:") + Environment.NewLine +
               string.Join(Environment.NewLine, plan.Warnings.Take(8).Select(w => "• " + w));
 
     // --- Housekeeping ---------------------------------------------------------------------------
@@ -295,22 +296,22 @@ public partial class TrayViewModel : ObservableObject
         var fixable = Issues.Where(i => i.SuggestedTarget is not null).ToList();
         if (fixable.Count == 0)
         {
-            await _dialogs.ShowAsync(L.T("Aufräumen"), L.T("Keine automatisch behebbaren Probleme. Nicht entpackte Downloads bitte links auswählen und mit „Archiv installieren“ einrichten."));
+            await _dialogs.ShowAsync(L.T("Clean up"), L.T("No automatically fixable problems. Please select unextracted downloads on the left and set them up with “Install archive”."));
             return;
         }
 
-        if (!await _dialogs.ConfirmAsync(L.T("Aufräumen"), L.F("{0} Datei(en) an den richtigen Ort verschieben?", fixable.Count) + Environment.NewLine +
-                                            L.T("(Tray-Dateien → Tray, Mod-Dateien → Mods; identische Duplikate werden gesichert.)"), L.T("Verschieben")))
+        if (!await _dialogs.ConfirmAsync(L.T("Clean up"), L.F("Move {0} file(s) to the right place?", fixable.Count) + Environment.NewLine +
+                                            L.T("(Tray files → Tray, mod files → Mods; identical duplicates are backed up.)"), L.T("Move")))
             return;
 
         var errors = await Task.Run(() =>
         {
-            using var recorder = _main.Journal.Begin(L.F("Aufgeräumt: {0} Datei(en) verschoben", fixable.Count));
+            using var recorder = _main.Journal.Begin(L.F("Cleaned up: {0} file(s) moved", fixable.Count));
             return fixable.Select(i => TrayHousekeeping.TryFix(i, recorder)).OfType<string>().ToList();
         });
 
-        _main.StatusMessage = L.F("{0} Datei(en) verschoben.", fixable.Count - errors.Count) +
-                              (errors.Count > 0 ? L.F(" {0} Problem(e): {1}", errors.Count, string.Join("; ", errors.Take(3))) : "") +
+        _main.StatusMessage = L.F("{0} file(s) moved.", fixable.Count - errors.Count) +
+                              (errors.Count > 0 ? L.F(" {0} problem(s): {1}", errors.Count, string.Join("; ", errors.Take(3))) : "") +
                               $" {MainViewModel.UndoHint}";
         _main.AfterChange();
     }
@@ -326,17 +327,17 @@ public partial class TrayViewModel : ObservableObject
         var mods = SelectedItem.Cc.Where(r => !r.IsEnabled).Select(r => r.Model.Mod).Distinct().ToList();
         if (mods.Count == 0)
         {
-            _main.StatusMessage = L.T("Der gesamte benötigte CC ist bereits aktiv.");
+            _main.StatusMessage = L.T("All required CC is already enabled.");
             return;
         }
 
         string name = SelectedItem.Name;
         List<ToggleFailure> failures;
-        using (var recorder = _main.Journal.Begin(L.F("CC für „{0}“ aktiviert", name)))
+        using (var recorder = _main.Journal.Begin(L.F("CC for “{0}” enabled", name)))
             failures = mods.SelectMany(m => ModToggleService.SetEnabled(m, enable: true, recorder).Failures).ToList();
         _main.AfterChange();
-        _main.StatusMessage = L.F("{0} Mod(s) für „{1}“ aktiviert.", mods.Count, name) +
-                              (failures.Count > 0 ? L.F(" {0} Datei(en) konnten nicht umgeschaltet werden (Spiel geöffnet?).", failures.Count) : "") +
+        _main.StatusMessage = L.F("{0} mod(s) enabled for “{1}”.", mods.Count, name) +
+                              (failures.Count > 0 ? L.F(" {0} file(s) could not be switched (is the game open?).", failures.Count) : "") +
                               $" {MainViewModel.UndoHint}";
     }
 
@@ -352,20 +353,20 @@ public partial class TrayViewModel : ObservableObject
         if (item is null)
             return;
 
-        string? target = _dialogs.PickFolder(L.F("Zielordner für den Export von „{0}“", item.Name));
+        string? target = _dialogs.PickFolder(L.F("Target folder for exporting “{0}”", item.Name));
         if (target is null)
             return;
 
         IsBusy = true;
-        BusyText = L.T("Export läuft …");
+        BusyText = L.T("Exporting …");
         try
         {
             string path = await Task.Run(() => TrayMaintenance.Export(item.Model, item.Cc.Select(c => c.Model), target, asZip));
-            _main.StatusMessage = L.F("„{0}“ mit {1} CC-Datei(en) exportiert: {2}", item.Name, item.Cc.Count, path);
+            _main.StatusMessage = L.F("“{0}” exported with {1} CC file(s): {2}", item.Name, item.Cc.Count, path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            await _dialogs.ShowAsync(L.T("Export fehlgeschlagen"), ex.Message);
+            await _dialogs.ShowAsync(L.T("Export failed"), ex.Message);
         }
         finally
         {
@@ -380,21 +381,21 @@ public partial class TrayViewModel : ObservableObject
         if (item is null)
             return;
 
-        if (!await _main.EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Aus Bibliothek entfernen"),
-                L.F("„{0}“ ({1}, {2} Dateien) aus der Bibliothek entfernen?", item.Name, item.TypeLabel, item.Model.Files.Count) + Environment.NewLine +
-                L.T("Die Dateien werden gesichert und lassen sich über den Verlauf wiederherstellen.") +
-                Environment.NewLine + L.T("Der verwendete CC im Mods-Ordner bleibt unverändert."), L.T("Entfernen"), destructive: true))
+        if (!await _main.EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Remove from library"),
+                L.F("Remove “{0}” ({1}, {2} files) from the library?", item.Name, item.TypeLabel, item.Model.Files.Count) + Environment.NewLine +
+                L.T("The files are backed up and can be restored from the history.") +
+                Environment.NewLine + L.T("The CC used in the Mods folder stays unchanged."), L.T("Remove"), destructive: true))
             return;
 
         try
         {
-            using (var recorder = _main.Journal.Begin(L.F("Aus Bibliothek entfernt: „{0}“", item.Name)))
+            using (var recorder = _main.Journal.Begin(L.F("Removed from library: “{0}”", item.Name)))
                 TrayMaintenance.DeleteToBackup(item.Model, recorder);
-            _main.StatusMessage = L.F("„{0}“ entfernt. {1}", item.Name, MainViewModel.UndoHint);
+            _main.StatusMessage = L.F("“{0}” removed. {1}", item.Name, MainViewModel.UndoHint);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            await _dialogs.ShowAsync(L.T("Entfernen fehlgeschlagen"), ex.Message + Environment.NewLine + L.T("(Ist das Spiel geöffnet?)"));
+            await _dialogs.ShowAsync(L.T("Removal failed"), ex.Message + Environment.NewLine + L.T("(Is the game open?)"));
         }
 
         _main.History.Refresh();
@@ -420,33 +421,33 @@ public partial class TrayViewModel : ObservableObject
         var dataFolder = modsPath is null ? null : ModsFolderLocator.TryGetGameDataFolder(modsPath);
         if (dataFolder is null)
         {
-            await _dialogs.ShowAsync(L.T("Sicherung"), L.T("Kein Sims 4-Datenordner gefunden."));
+            await _dialogs.ShowAsync(L.T("Backup"), L.T("No Sims 4 data folder found."));
             return;
         }
 
-        string? zipPath = _dialogs.PickSaveFile(L.T("Sicherung speichern"), "ZIP-Archiv|*.zip",
-            L.F("Sims4-Sicherung {0:yyyy-MM-dd}.zip", DateTime.Now));
+        string? zipPath = _dialogs.PickSaveFile(L.T("Save backup"), L.T("ZIP archive|*.zip"),
+            L.F("Sims4-backup {0:yyyy-MM-dd}.zip", DateTime.Now));
         if (zipPath is null)
             return;
 
         long modsSize = _main.CurrentMods.Sum(m => m.TotalSizeBytes);
-        bool includeMods = await _dialogs.ConfirmAsync(L.T("Sicherung"),
-            L.F("Tray (Bibliothek) und Saves (Spielstände) werden gesichert.{0}{1}", Environment.NewLine, Environment.NewLine) +
-            L.F("Zusätzlich den Mods-Ordner sichern ({0})?", TrayItemViewModel.FormatSize(modsSize)), L.T("Mit Mods"), L.T("Ohne Mods"));
+        bool includeMods = await _dialogs.ConfirmAsync(L.T("Backup"),
+            L.F("Tray (library) and saves are backed up.{0}{1}", Environment.NewLine, Environment.NewLine) +
+            L.F("Also back up the Mods folder ({0})?", TrayItemViewModel.FormatSize(modsSize)), L.T("With mods"), L.T("Without mods"));
 
         IsBusy = true;
-        BusyText = L.T("Sicherung wird erstellt …");
+        BusyText = L.T("Creating backup …");
         try
         {
-            var progress = new Progress<string>(file => BusyText = L.F("Sicherung: {0}", file));
+            var progress = new Progress<string>(file => BusyText = L.F("Backup: {0}", file));
             var skipped = await Task.Run(() =>
                 TrayMaintenance.CreateBackup(dataFolder.Path, zipPath, includeTray: true, includeSaves: true, includeMods, progress));
-            _main.StatusMessage = L.F("Sicherung erstellt: {0}", zipPath) +
-                                  (skipped.Count > 0 ? L.F(" ({0} gesperrte Datei(en) übersprungen – Spiel geöffnet?)", skipped.Count) : "");
+            _main.StatusMessage = L.F("Backup created: {0}", zipPath) +
+                                  (skipped.Count > 0 ? L.F(" ({0} locked file(s) skipped – is the game open?)", skipped.Count) : "");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            await _dialogs.ShowAsync(L.T("Sicherung fehlgeschlagen"), ex.Message);
+            await _dialogs.ShowAsync(L.T("Backup failed"), ex.Message);
         }
         finally
         {

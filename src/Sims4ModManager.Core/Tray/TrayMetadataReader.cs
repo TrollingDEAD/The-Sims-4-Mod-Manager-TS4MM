@@ -10,10 +10,15 @@ public static class TrayMetadataReader
 {
     private const int HeaderSize = 8;
 
+    /// <summary>Real .trayitem files are a few KB; anything far larger is not one.</summary>
+    internal const long MaxFileSize = 64L * 1024 * 1024;
+
     public static TrayItemMetadata? TryRead(string path)
     {
         try
         {
+            if (new FileInfo(path).Length > MaxFileSize)
+                return null;
             return TryParse(File.ReadAllBytes(path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

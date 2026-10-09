@@ -214,7 +214,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         var dialog = new OpenFolderDialog
         {
-            Title = Core.Localization.L.T(L.T("Sims 4 Mods-Ordner auswählen")),
+            Title = Core.Localization.L.T(L.T("Select Sims 4 Mods folder")),
             InitialDirectory = _viewModel.ModsPath
         };
 

@@ -28,10 +28,10 @@ public partial class SetupViewModel : ObservableObject
 
     public string FolderHint => Main.ModsPath switch
     {
-        null => L.T("Kein Mods-Ordner gefunden. Bitte das Spiel einmal starten oder den Ordner manuell wählen."),
+        null => L.T("No Mods folder found. Please start the game once or choose the folder manually."),
         { } path when path.Contains("OneDrive", StringComparison.OrdinalIgnoreCase) =>
-            L.T("Achtung: Der Ordner liegt in OneDrive. Die Synchronisierung kann Mods sperren oder nur in der Cloud ablegen – am besten „Dokumente“ von der OneDrive-Sicherung ausnehmen."),
-        _ => L.T("Ordner gefunden.")
+            L.T("Warning: the folder is in OneDrive. Syncing can lock mods or keep them online only – best exclude “Documents” from the OneDrive backup."),
+        _ => L.T("Folder found.")
     };
 
     public bool FolderOk => Main.ModsPath is not null && !Main.ModsPath.Contains("OneDrive", StringComparison.OrdinalIgnoreCase);
@@ -55,7 +55,7 @@ public partial class SetupViewModel : ObservableObject
     [RelayCommand]
     private void ChooseFolder()
     {
-        string? folder = Main.Dialogs.PickFolder(L.T("Mods-Ordner auswählen"));
+        string? folder = Main.Dialogs.PickFolder(L.T("Select Mods folder"));
         if (folder is null)
             return;
         Main.SetModsPath(folder);

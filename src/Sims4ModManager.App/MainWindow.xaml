@@ -36,7 +36,7 @@
             <ui:TitleBar.TrailingContent>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{Binding AppVersion}" Style="{StaticResource CaptionText}" Opacity="0.6"
-                           VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Sims 4 Mod Manager – Version" />
+                           VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Sims 4 Mod Manager – version" />
                 <ui:Button Appearance="Transparent" BorderThickness="0" Padding="6,4" Margin="0,0,8,0" VerticalAlignment="Center"
                            Command="{Binding AppUpdate.ToggleChannelCommand}" ToolTip="{Binding AppUpdate.ChannelToggleTooltip}">
                     <ui:SymbolIcon Symbol="Rocket24" FontSize="15" Filled="{Binding AppUpdate.IncludePrereleases}">
@@ -56,13 +56,13 @@
                            Icon="{ui:SymbolIcon ArrowDownload24}" Content="{Binding AppUpdate.ActionLabel}"
                            Command="{Binding AppUpdate.RunActionCommand}"
                            Visibility="{Binding AppUpdate.IsAvailable, Converter={StaticResource BoolToVisibility}}"
-                           ToolTip="Neue Version von GitHub laden und installieren" />
+                           ToolTip="Download and install the new version from GitHub" />
                 <!-- Global search: mods, creators, notes, in-game names, library, saves -->
                 <Grid Width="320" Margin="0,0,8,0" DataContext="{Binding Search}">
-                    <ui:TextBox x:Name="GlobalSearchBox" PlaceholderText="Überall suchen … (Strg+K)" Icon="{ui:SymbolIcon Search24}"
+                    <ui:TextBox x:Name="GlobalSearchBox" PlaceholderText="Search everywhere … (Ctrl+K)" Icon="{ui:SymbolIcon Search24}"
                                 ClearButtonEnabled="True" Padding="6,3" MinHeight="28"
                                 Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=250}"
-                                ToolTip="Sucht in Mods (Name, Ersteller, Kategorie, Notizen, Tags, Namen im Spiel), in der Bibliothek und in den Spielständen.">
+                                ToolTip="Searches mods (name, creator, category, notes, tags, in-game names), the library and the saves.">
                         <ui:TextBox.InputBindings>
                             <KeyBinding Key="Escape" Command="{Binding ClearCommand}" />
                             <KeyBinding Key="Enter" Command="{Binding OpenCommand}" CommandParameter="{Binding Results[0]}" />
@@ -96,13 +96,13 @@
                     </Popup>
                 </Grid>
                 <ui:Button Appearance="Transparent" BorderThickness="0" Padding="8,4" Margin="0,0,2,0"
-                           Click="OpenSetup_Click" ToolTip="Einrichtungsassistent öffnen">
+                           Click="OpenSetup_Click" ToolTip="Open setup assistant">
                     <ui:SymbolIcon Symbol="Wand24" />
                 </ui:Button>
                 <Grid Margin="0,0,2,0">
                     <ui:Button x:Name="BackupMenuButton" Appearance="Transparent" BorderThickness="0" Padding="8,4"
                                Command="{Binding ToggleBackupMenuCommand}"
-                               ToolTip="Einstellungen, Notizen und Profile exportieren/importieren (z. B. für einen PC-Wechsel)">
+                               ToolTip="Export/import settings, notes and profiles (e.g. when moving to a new PC)">
                         <ui:SymbolIcon Symbol="ArrowSync24" />
                     </ui:Button>
                     <Popup IsOpen="{Binding IsBackupMenuOpen}" PlacementTarget="{Binding ElementName=BackupMenuButton}"
@@ -110,22 +110,22 @@
                         <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" BorderThickness="1"
                                 Background="{DynamicResource ApplicationBackgroundBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                             <StackPanel>
-                                <TextBlock Text="Sicherung" FontWeight="SemiBold" Margin="4,0,4,6" />
-                                <ui:Button Content="Exportieren …" Icon="{ui:SymbolIcon ArrowExportUp24}" HorizontalContentAlignment="Left"
+                                <TextBlock Text="Backup" FontWeight="SemiBold" Margin="4,0,4,6" />
+                                <ui:Button Content="Export…" Icon="{ui:SymbolIcon ArrowExportUp24}" HorizontalContentAlignment="Left"
                                            HorizontalAlignment="Stretch" Margin="0,0,0,4"
                                            Command="{Binding ExportBackupCommand}"
-                                           ToolTip="Einstellungen, Mod-Notizen/Tags/Favoriten und Profile in eine Datei speichern." />
-                                <ui:Button Content="Importieren …" Icon="{ui:SymbolIcon ArrowImport24}" HorizontalContentAlignment="Left"
+                                           ToolTip="Save settings, mod notes/tags/favorites and profiles to a file." />
+                                <ui:Button Content="Import…" Icon="{ui:SymbolIcon ArrowImport24}" HorizontalContentAlignment="Left"
                                            HorizontalAlignment="Stretch"
                                            Command="{Binding ImportBackupCommand}"
-                                           ToolTip="Eine zuvor exportierte Sicherung übernehmen (startet die App neu)." />
+                                           ToolTip="Apply a previously exported backup (restarts the app)." />
                             </StackPanel>
                         </Border>
                     </Popup>
                 </Grid>
                 <Grid Margin="0,0,2,0">
                     <ui:Button x:Name="ToastHistoryButton" Appearance="Transparent" BorderThickness="0" Padding="8,4"
-                               Command="{Binding ToggleToastHistoryCommand}" ToolTip="Benachrichtigungen">
+                               Command="{Binding ToggleToastHistoryCommand}" ToolTip="Notifications">
                         <Grid>
                             <ui:SymbolIcon Symbol="AlertOn24" />
                             <Ellipse Width="8" Height="8" Fill="{StaticResource DangerBrush}"
@@ -138,8 +138,8 @@
                         <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" BorderThickness="1"
                                 Background="{DynamicResource ApplicationBackgroundBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                             <StackPanel>
-                                <TextBlock Text="Benachrichtigungen" FontWeight="SemiBold" Margin="4,0,4,6" />
-                                <TextBlock Text="Keine Benachrichtigungen" Margin="4,0,4,4" Opacity="0.7"
+                                <TextBlock Text="Notifications" FontWeight="SemiBold" Margin="4,0,4,6" />
+                                <TextBlock Text="No notifications" Margin="4,0,4,4" Opacity="0.7"
                                            Visibility="{Binding ToastHistory.Count, Converter={StaticResource InverseCountToVisibility}}" />
                                 <ItemsControl ItemsSource="{Binding ToastHistory}" MaxHeight="360">
                                     <ItemsControl.ItemTemplate>
@@ -160,7 +160,7 @@
                     </Popup>
                 </Grid>
                 <ui:Button Appearance="Transparent" BorderThickness="0" Padding="8,4" Margin="0,0,2,0"
-                           Command="{Binding ShowShortcutsCommand}" ToolTip="Tastenkürzel anzeigen (F1)">
+                           Command="{Binding ShowShortcutsCommand}" ToolTip="Show keyboard shortcuts (F1)">
                     <ui:SymbolIcon Symbol="QuestionCircle24" />
                 </ui:Button>
                 <ui:Button Appearance="Transparent" BorderThickness="0" Padding="8,4" Margin="0,0,2,0"
@@ -169,7 +169,7 @@
                 </ui:Button>
                 <ui:Button Appearance="Transparent" BorderThickness="0" Padding="8,4" Margin="0,0,2,0"
                            Command="{Binding ToggleThemeCommand}"
-                           ToolTip="Zwischen dunklem und hellem Design wechseln">
+                           ToolTip="Switch between dark and light theme">
                     <ui:SymbolIcon>
                         <ui:SymbolIcon.Style>
                             <Style TargetType="ui:SymbolIcon">
@@ -185,7 +185,7 @@
                 </ui:Button>
                 <Grid Margin="0,0,4,0">
                     <ui:Button x:Name="AccentMenuButton" Appearance="Transparent" BorderThickness="0" Padding="8,4"
-                               Command="{Binding ToggleAccentMenuCommand}" ToolTip="Akzentfarbe wählen">
+                               Command="{Binding ToggleAccentMenuCommand}" ToolTip="Choose accent color">
                         <ui:SymbolIcon Symbol="PaintBrush24" />
                     </ui:Button>
                     <Popup IsOpen="{Binding IsAccentMenuOpen}" PlacementTarget="{Binding ElementName=AccentMenuButton}"
@@ -193,10 +193,10 @@
                         <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" BorderThickness="1"
                                 Background="{DynamicResource ApplicationBackgroundBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                             <StackPanel>
-                                <TextBlock Text="Akzentfarbe" FontWeight="SemiBold" Margin="4,0,4,6" />
-                                <ui:Button Content="Windows-Standard" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"
+                                <TextBlock Text="Accent color" FontWeight="SemiBold" Margin="4,0,4,6" />
+                                <ui:Button Content="Windows default" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"
                                            Margin="0,0,0,6" Command="{Binding SetAccentColorCommand}"
-                                           ToolTip="Folgt der Akzentfarbe von Windows" />
+                                           ToolTip="Follows the Windows accent color" />
                                 <ItemsControl ItemsSource="{Binding AccentPresets}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -234,22 +234,22 @@
 
             <!-- Mods folder -->
             <DockPanel Grid.Row="0" Margin="0,0,0,10">
-                <ui:Button DockPanel.Dock="Right" Content="Spielen" Icon="{ui:SymbolIcon Play24}" Appearance="Primary" Margin="12,0,0,0"
+                <ui:Button DockPanel.Dock="Right" Content="Play" Icon="{ui:SymbolIcon Play24}" Appearance="Primary" Margin="12,0,0,0"
                            Command="{Binding Health.PlayCommand}"
-                           ToolTip="Die Sims 4 starten (Optionen im Tab „Übersicht“). Nach dem Spielen werden neue Fehlerprotokolle automatisch geprüft." />
-                <ui:Button DockPanel.Dock="Right" Content="Ordner wählen …" Icon="{ui:SymbolIcon FolderOpen24}" Margin="6,0,0,0"
+                           ToolTip="Start The Sims 4 (options in the “Overview” tab). After playing, new error logs are checked automatically." />
+                <ui:Button DockPanel.Dock="Right" Content="Choose folder …" Icon="{ui:SymbolIcon FolderOpen24}" Margin="6,0,0,0"
                            Click="ChooseFolder_Click"
-                           ToolTip="Mods-Ordner manuell auswählen. Wird der Sims 4-Ordner selbst gewählt, wird automatisch dessen Mods-Ordner verwendet." />
-                <ui:Button DockPanel.Dock="Right" Content="Automatisch erkennen" Icon="{ui:SymbolIcon Wand24}" Margin="6,0,0,0"
+                           ToolTip="Select the Mods folder manually. If the Sims 4 folder itself is chosen, its Mods folder is used automatically." />
+                <ui:Button DockPanel.Dock="Right" Content="Detect automatically" Icon="{ui:SymbolIcon Wand24}" Margin="6,0,0,0"
                            Command="{Binding DetectModsFolderCommand}"
-                           ToolTip="Sucht den Sims 4-Ordner in allen Dokumente-Ordnern (auch OneDrive, jede Spielsprache) und wählt die zuletzt gespielte Installation." />
-                <ui:Button DockPanel.Dock="Right" Content="Aktualisieren" Icon="{ui:SymbolIcon ArrowSync24}" Margin="6,0,0,0"
+                           ToolTip="Looks for the Sims 4 folder in all Documents folders (including OneDrive, any game language) and picks the most recently played installation." />
+                <ui:Button DockPanel.Dock="Right" Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Margin="6,0,0,0"
                            Command="{Binding RescanCommand}"
-                           ToolTip="Mods-Ordner und Bibliothek neu einlesen (F5)" />
+                           ToolTip="Reload Mods folder and library (F5)" />
                 <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Folder24" FontSize="20" Margin="0,0,8,0" VerticalAlignment="Center" />
                 <ComboBox ItemsSource="{Binding KnownModsPaths}" SelectedItem="{Binding SelectedKnownModsPath}"
                           VerticalContentAlignment="Center"
-                          ToolTip="Aktiver Mods-Ordner. Die Liste enthält zuletzt genutzte und automatisch erkannte Ordner." />
+                          ToolTip="Active Mods folder. The list contains recently used and automatically detected folders." />
             </DockPanel>
 
             <DockPanel Grid.Row="1">
@@ -259,13 +259,13 @@
                     Visibility="{Binding HasPendingDownload, Converter={StaticResource BoolToVisibility}}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <ui:Button Content="Installieren …" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Margin="6,0,0,0"
+                        <ui:Button Content="Install …" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Margin="6,0,0,0"
                                    Command="{Binding InstallPendingDownloadCommand}" />
-                        <ui:Button Content="Ignorieren" Margin="6,0,0,0" Command="{Binding DismissPendingDownloadCommand}" />
+                        <ui:Button Content="Ignore" Margin="6,0,0,0" Command="{Binding DismissPendingDownloadCommand}" />
                     </StackPanel>
                     <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ArrowDownload24" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
                     <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                        <Run Text="Neuer Sims 4-Download: " /><Run Text="{Binding PendingDownloadName, Mode=OneWay}" FontWeight="SemiBold" />
+                        <Run Text="New Sims 4 download: " /><Run Text="{Binding PendingDownloadName, Mode=OneWay}" FontWeight="SemiBold" />
                     </TextBlock>
                 </DockPanel>
             </Border>
@@ -277,11 +277,11 @@
                             <Grid Margin="0,0,6,0">
                                 <ui:SymbolIcon Symbol="HeartPulse24" />
                                 <Border Style="{StaticResource TabBadge}" Visibility="{Binding ProblemCount, Converter={StaticResource CountToVisibility}}"
-                                        ToolTip="{Binding ProblemCount, StringFormat='{}{0} Problem(e)'}">
+                                        ToolTip="{Binding ProblemCount, StringFormat='{}{0} problem(s)'}">
                                     <TextBlock Text="{Binding ProblemCount}" Style="{StaticResource TabBadgeText}" />
                                 </Border>
                             </Grid>
-                            <TextBlock Text="Übersicht" />
+                            <TextBlock Text="Overview" />
                         </StackPanel>
                     </TabItem.Header>
 
@@ -308,19 +308,19 @@
                             </Border.Style>
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ui:Button Content="Liste defekter Mods" Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0"
+                                    <ui:Button Content="List of broken mods" Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0"
                                                Command="{Binding OpenBrokenModsListCommand}"
-                                               ToolTip="Sucht im EA-Forum nach dem Community-Thread „Broken and Updated Mods“ für diese Spielversion." />
-                                    <ui:Button Content="Verstanden" Icon="{ui:SymbolIcon Checkmark24}" Margin="6,0,0,0"
+                                               ToolTip="Searches the EA forums for the community thread “Broken and Updated Mods” for this game version." />
+                                    <ui:Button Content="Got it" Icon="{ui:SymbolIcon Checkmark24}" Margin="6,0,0,0"
                                                Command="{Binding AcknowledgePatchCommand}"
-                                               ToolTip="Hinweis bis zum nächsten Spiel-Update ausblenden." />
+                                               ToolTip="Hide this notice until the next game update." />
                                 </StackPanel>
                                 <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ArrowSync24" FontSize="22" Margin="0,0,12,0"
                                                Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" />
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource SectionHeader}"><Run Text="Sims 4 wurde aktualisiert: " /><Run Text="{Binding GameVersionLabel, Mode=OneWay}" /></TextBlock>
+                                    <TextBlock Style="{StaticResource SectionHeader}"><Run Text="The Sims 4 was updated: " /><Run Text="{Binding GameVersionLabel, Mode=OneWay}" /></TextBlock>
                                     <TextBlock Style="{StaticResource CaptionText}"
-                                               Text="Nach Updates sind Skript-Mods und Gameplay-Mods oft kaputt, bis ihre Ersteller sie anpassen. Unten unter „Probleme“ lassen sie sich mit „Sicherer Modus“ vorübergehend deaktivieren." />
+                                               Text="After updates, script and gameplay mods are often broken until their creators update them. Below under “Problems” they can be disabled temporarily with “Safe mode”." />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -334,9 +334,9 @@
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                         <ui:SymbolIcon Symbol="Games24" Margin="0,0,8,0" />
-                                        <TextBlock Text="Spiel" Style="{StaticResource SectionHeader}" />
+                                        <TextBlock Text="Game" Style="{StaticResource SectionHeader}" />
                                         <Border Margin="10,0,0,0" Padding="6,1" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource WarningBrush}" VerticalAlignment="Center"
-                                                ToolTip="Änderungen an Mods wirken erst nach einem Neustart des Spiels.">
+                                                ToolTip="Changes to mods only take effect after restarting the game.">
                                             <Border.Style>
                                                 <Style TargetType="Border">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -347,16 +347,16 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
-                                            <TextBlock Text="läuft gerade" FontSize="11" Foreground="{StaticResource WarningBrush}" />
+                                            <TextBlock Text="running right now" FontSize="11" Foreground="{StaticResource WarningBrush}" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Style="{StaticResource CaptionText}"><Run Text="Version " /><Run Text="{Binding GameVersionLabel, Mode=OneWay}" /></TextBlock>
                                     <TextBlock Style="{StaticResource HideWhenEmpty}" Text="{Binding PatchLabel}" Margin="0,2,0,8" />
                                     <StackPanel IsEnabled="{Binding HasOptions}"
-                                                ToolTip="Diese Schalter entsprechen den Spieloptionen unter „Andere“. Sie werden in der Options.ini gespeichert – bitte bei geschlossenem Spiel ändern.">
-                                        <ui:ToggleSwitch Content="Mods &amp; CC aktiviert" IsChecked="{Binding ModsEnabledInGame}" Margin="0,4,0,0" />
-                                        <ui:ToggleSwitch Content="Skript-Mods erlaubt" IsChecked="{Binding ScriptModsEnabledInGame}" Margin="0,6,0,0" />
-                                        <ui:ToggleSwitch Content="CC-Liste beim Spielstart" IsChecked="{Binding ShowModListAtStartup}" Margin="0,6,0,0" />
+                                                ToolTip="These switches correspond to the game options under “Other”. They are stored in Options.ini – please change them while the game is closed.">
+                                        <ui:ToggleSwitch Content="Mods &amp; CC enabled" IsChecked="{Binding ModsEnabledInGame}" Margin="0,4,0,0" />
+                                        <ui:ToggleSwitch Content="Script mods allowed" IsChecked="{Binding ScriptModsEnabledInGame}" Margin="0,6,0,0" />
+                                        <ui:ToggleSwitch Content="CC list at game start" IsChecked="{Binding ShowModListAtStartup}" Margin="0,6,0,0" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -367,15 +367,15 @@
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
                                         <ui:SymbolIcon Symbol="Broom24" Margin="0,0,8,0" />
-                                        <TextBlock Text="Spiel-Cache" Style="{StaticResource SectionHeader}" />
+                                        <TextBlock Text="Game cache" Style="{StaticResource SectionHeader}" />
                                     </StackPanel>
-                                    <ui:Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="Cache leeren" Icon="{ui:SymbolIcon Delete24}" Margin="0,10,0,0"
+                                    <ui:Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="Clear cache" Icon="{ui:SymbolIcon Delete24}" Margin="0,10,0,0"
                                                Command="{Binding ClearCacheCommand}"
-                                               ToolTip="Löscht localthumbcache.package, avatarcache.package, cachestr und onlinethumbnailcache. Das Spiel baut sie beim nächsten Start neu auf – hilft bei fehlendem CC und alten Vorschaubildern." />
+                                               ToolTip="Deletes localthumbcache.package, avatarcache.package, cachestr and onlinethumbnailcache. The game rebuilds them at the next start – helps with missing CC and old thumbnails." />
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource CaptionText}" Text="{Binding CacheLabel}" />
                                         <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0"
-                                                   Text="Nach dem Hinzufügen oder Entfernen von Mods leeren – der Standard-Tipp aus allen Foren, wenn CC im Spiel fehlt." />
+                                                   Text="Clear it after adding or removing mods – the standard tip from every forum when CC is missing in the game." />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -389,23 +389,26 @@
                                         <TextBlock Text="Mods" Style="{StaticResource SectionHeader}" />
                                     </StackPanel>
                                     <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                                        <ui:Button Content="Liste exportieren …" Icon="{ui:SymbolIcon ArrowExportUp24}" Margin="0,0,6,4"
+                                        <ui:Button Content="Export list …" Icon="{ui:SymbolIcon ArrowExportUp24}" Margin="0,0,6,4"
                                                    Command="{Binding ExportModListCommand}"
-                                                   ToolTip="Mod-Liste als Text (für Discord und Foren) oder CSV (für Excel) speichern." />
+                                                   ToolTip="Save the mod list as text (for Discord and forums) or CSV (for Excel)." />
                                         <ui:Button Icon="{ui:SymbolIcon Copy24}" Margin="0,0,6,4" Command="{Binding CopyModListCommand}"
-                                                   ToolTip="Mod-Liste in die Zwischenablage kopieren – z. B. für eine Support-Anfrage." />
-                                        <ui:Button Content="Notizen exportieren …" Icon="{ui:SymbolIcon DocumentBulletList24}" Margin="0,0,6,4"
+                                                   ToolTip="Copy the mod list to the clipboard – e.g. for a support request." />
+                                        <ui:Button Content="Export notes …" Icon="{ui:SymbolIcon DocumentBulletList24}" Margin="0,0,6,4"
                                                    Command="{Binding ExportNotesReportCommand}"
-                                                   ToolTip="Eigene Notizen, Tags, Gründe und Gruppen aller Mods in ein Dokument exportieren – z. B. um ein kuratiertes Paket auf einem anderen PC nachzuvollziehen." />
+                                                   ToolTip="Export every mod's own notes, tags, reasons and groups into a document – e.g. to carry a curated pack's documentation over to another PC." />
                                     </WrapPanel>
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource CaptionText}" Text="{Binding ModsLabel}" />
-                                        <ui:ToggleSwitch Content="Download-Ordner überwachen" Margin="0,10,0,0"
+                                        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding FileBudgetLabel}" TextWrapping="Wrap"
+                                                   ToolTip="The game's loading time depends mostly on how many files it has to scan in the Mods folder, not on their total size." />
+                                        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding ScanTrendLabel}" TextWrapping="Wrap" />
+                                        <ui:ToggleSwitch Content="Watch download folder" Margin="0,10,0,0"
                                                          IsChecked="{Binding DataContext.WatchDownloads, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                         ToolTip="Meldet neue Sims 4-Downloads (Mods, Tray-Dateien, Archive) im Windows-Download-Ordner und bietet an, sie zu installieren." />
-                                        <ui:ToggleSwitch Content="Downloads auch bei laufendem Spiel installieren" Margin="0,6,0,0"
+                                                         ToolTip="Reports new Sims 4 downloads (mods, Tray files, archives) in the Windows Downloads folder and offers to install them." />
+                                        <ui:ToggleSwitch Content="Install downloads even while the game is running" Margin="0,6,0,0"
                                                          IsChecked="{Binding DataContext.AllowInstallWhileGameRunning, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                         ToolTip="Installieren fügt nur neue Dateien hinzu (eine gleichnamige vorhandene Datei wird nie überschrieben) – kann Sims 4 also nichts kaputtmachen, das gerade geladen ist. Der neue Mod erscheint im Spiel erst nach einem Neustart." />
+                                                         ToolTip="Installing only adds new files (an existing file with the same name is never overwritten), so it cannot break anything Sims 4 has currently loaded. The new mod only appears in the game after a restart." />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -416,18 +419,18 @@
                                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                             <DockPanel>
                                 <ui:Button DockPanel.Dock="Left" Icon="{ui:SymbolIcon Play24}" Appearance="Primary" Margin="0,0,16,0" Padding="18,6"
-                                           Content="Spielen" Command="{Binding PlayCommand}"
-                                           ToolTip="Wendet die gewählten Optionen an, startet Die Sims 4 und prüft nach dem Beenden automatisch auf neue Fehlerprotokolle." />
+                                           Content="Play" Command="{Binding PlayCommand}"
+                                           ToolTip="Applies the chosen options, starts The Sims 4 and automatically checks for new error logs after it closes." />
                                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" VerticalAlignment="Center" TextWrapping="NoWrap"
                                            TextTrimming="CharacterEllipsis" MaxWidth="320" Text="{Binding InstallLabel, Mode=OneTime}" ToolTip="{Binding InstallLabel, Mode=OneTime}" />
                                 <WrapPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Profil:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock Text="Profile:" VerticalAlignment="Center" Margin="0,0,6,0" />
                                     <ComboBox Width="190" Margin="0,0,16,0" ItemsSource="{Binding PlayProfiles}" SelectedItem="{Binding PlayProfile}"
-                                              ToolTip="Dieses Profil wird vor dem Start angewendet – z. B. „Nur CC“ für Bauprojekte." />
-                                    <CheckBox Content="Cache leeren" IsChecked="{Binding ClearCacheBeforePlay}" Margin="0,0,16,0" VerticalAlignment="Center"
-                                              ToolTip="Löscht vor jedem Start den Spiel-Cache, damit neuer CC sicher erscheint." />
-                                    <CheckBox Content="Spielstände sichern" IsChecked="{Binding BackupSavesBeforePlay}" VerticalAlignment="Center"
-                                              ToolTip="Sichert vor jedem Start alle Spielstände (Tab „Spielstände“ → Sicherungen)." />
+                                              ToolTip="This profile is applied before the start – e.g. “CC only” for build projects." />
+                                    <CheckBox Content="Clear cache" IsChecked="{Binding ClearCacheBeforePlay}" Margin="0,0,16,0" VerticalAlignment="Center"
+                                              ToolTip="Clears the game cache before every start so new CC reliably shows up." />
+                                    <CheckBox Content="Back up saves" IsChecked="{Binding BackupSavesBeforePlay}" VerticalAlignment="Center"
+                                              ToolTip="Backs up all saves before every start (“Saves” tab → Backups)." />
                                 </WrapPanel>
                             </DockPanel>
                         </Border>
@@ -436,7 +439,7 @@
                         <!-- Problems header -->
                         <DockPanel Grid.Row="2" Margin="0,4,0,8">
                             <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Wand24}" Appearance="Primary" Command="{Binding FixAllSafeCommand}"
-                                       ToolTip="Behebt alle Probleme, bei denen nur aufgeräumt wird: Dateien aussortieren (nicht löschen), leere Ordner entfernen, Spielschalter einschalten, Cache leeren. Alles lässt sich rückgängig machen.">
+                                       ToolTip="Fixes all problems that only need tidying up: sort out files (not delete them), remove empty folders, turn on game switches, clear the cache. Everything can be undone.">
                                 <ui:Button.Style>
                                     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                                         <Style.Triggers>
@@ -446,7 +449,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </ui:Button.Style>
-                                <TextBlock><Run Text="Alle sicheren beheben (" /><Run Text="{Binding BulkFixCount, Mode=OneWay}" /><Run Text=")" /></TextBlock>
+                                <TextBlock><Run Text="Fix all safe ones (" /><Run Text="{Binding BulkFixCount, Mode=OneWay}" /><Run Text=")" /></TextBlock>
                             </ui:Button>
                             <ui:SymbolIcon DockPanel.Dock="Left" Margin="0,0,8,0" FontSize="20" VerticalAlignment="Center">
                                 <ui:SymbolIcon.Style>
@@ -471,7 +474,7 @@
                                 </ui:SymbolIcon.Style>
                             </ui:SymbolIcon>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource SectionHeader}" Text="Probleme" />
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="Problems" />
                                 <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Summary}" />
                             </StackPanel>
                         </DockPanel>
@@ -512,12 +515,12 @@
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
                                                         <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Margin="0,0,6,0"
                                                                    Command="{Binding DataContext.ShowPathsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                                   CommandParameter="{Binding}" ToolTip="Erste betroffene Datei im Explorer zeigen"
+                                                                   CommandParameter="{Binding}" ToolTip="Show the first affected file in Explorer"
                                                                    Visibility="{Binding HasPaths, Converter={StaticResource BoolToVisibility}}" />
                                                         <ui:Button Content="{Binding FixLabel}" Icon="{ui:SymbolIcon Wrench24}"
                                                                    Command="{Binding DataContext.FixIssueCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                                    CommandParameter="{Binding}"
-                                                                   ToolTip="Automatisch beheben – wird im Verlauf gesichert und lässt sich rückgängig machen."
+                                                                   ToolTip="Fix automatically – backed up in the history and can be undone."
                                                                    Visibility="{Binding CanFix, Converter={StaticResource BoolToVisibility}}" />
                                                     </StackPanel>
                                                     <StackPanel>
@@ -565,7 +568,7 @@
                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                     <ui:ProgressRing IsIndeterminate="True" />
-                                    <TextBlock Text="Prüfung läuft …" Margin="0,12,0,0" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Checking …" Margin="0,12,0,0" HorizontalAlignment="Center" />
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -591,24 +594,24 @@
                         <!-- Toolbar: search, filter, bulk actions -->
                         <DockPanel Grid.Row="0" Margin="0,0,0,8">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <ui:Button Content="Sortieren …" Icon="{ui:SymbolIcon TextSortAscending24}" Margin="6,0,0,0"
+                                <ui:Button Content="Sort …" Icon="{ui:SymbolIcon TextSortAscending24}" Margin="6,0,0,0"
                                            Command="{Binding OpenSortCommand}"
-                                           ToolTip="Mods nach Inhalt (und Ersteller) in Ordner wie „CAS - Haare“ oder „Objekte“ einsortieren – mit Vorschau, rückgängig machbar." />
-                                <ui:Button Content="Zusammenführen …" Icon="{ui:SymbolIcon Merge24}" Margin="6,0,0,0"
+                                           ToolTip="Sort mods by content (and creator) into folders like “CAS - Hair” or “Objects” – with preview, can be undone." />
+                                <ui:Button Content="Merge …" Icon="{ui:SymbolIcon Merge24}" Margin="6,0,0,0"
                                            Command="{Binding OpenMergeCommand}"
-                                           ToolTip="Viele kleine CC-Dateien zu einem Package zusammenführen (verkürzt die Ladezeit) – jederzeit wieder zerlegbar." />
-                                <ui:Button Content="Alle aktivieren" Icon="{ui:SymbolIcon CheckmarkCircle24}" Margin="6,0,0,0"
+                                           ToolTip="Merge many small CC files into one package (shortens loading) – can be split again at any time." />
+                                <ui:Button Content="Enable all" Icon="{ui:SymbolIcon CheckmarkCircle24}" Margin="6,0,0,0"
                                            Command="{Binding EnableAllCommand}"
-                                           ToolTip="Alle Mods aktivieren (entfernt die Endung .disabled)" />
-                                <ui:Button Content="Alle deaktivieren" Icon="{ui:SymbolIcon DismissCircle24}" Margin="6,0,0,0"
+                                           ToolTip="Enable all mods (removes the .disabled extension)" />
+                                <ui:Button Content="Disable all" Icon="{ui:SymbolIcon DismissCircle24}" Margin="6,0,0,0"
                                            Command="{Binding DisableAllCommand}"
-                                           ToolTip="Alle Mods deaktivieren – z. B. um zu prüfen, ob ein Problem an Mods liegt. Dateien werden nur umbenannt, nicht gelöscht." />
+                                           ToolTip="Disable all mods – e.g. to check whether a problem is caused by mods. Files are only renamed, never deleted." />
                             </StackPanel>
                             <ui:TextBox x:Name="ModSearchBox" Width="260" Margin="0,0,8,0"
-                                        PlaceholderText="Mods durchsuchen … (Strg+F)" Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True"
+                                        PlaceholderText="Search mods … (Ctrl+F)" Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True"
                                         Text="{Binding ModSearchText, UpdateSourceTrigger=PropertyChanged}" />
                             <ComboBox Width="200" ItemsSource="{Binding ModFilters}" SelectedItem="{Binding ModFilter}"
-                                      ToolTip="Mod-Liste filtern" />
+                                      ToolTip="Filter mod list" />
                             <TextBlock Style="{StaticResource CaptionText}" Text="{Binding ModCountLabel}" Margin="12,0,0,0"
                                        VerticalAlignment="Center" TextWrapping="NoWrap" />
                             <Border />
@@ -637,12 +640,12 @@
                                         <DockPanel>
                                             <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0"
                                                        Text="{Binding BulkSelectionLabel}" />
-                                            <ui:Button DockPanel.Dock="Right" Content="Entfernen" Icon="{ui:SymbolIcon TagDismiss24}" Margin="6,0,0,0"
+                                            <ui:Button DockPanel.Dock="Right" Content="Remove" Icon="{ui:SymbolIcon TagDismiss24}" Margin="6,0,0,0"
                                                        Command="{Binding RemoveBulkTagCommand}"
-                                                       ToolTip="Diesen Tag von allen ausgewählten Mods entfernen" />
-                                            <ui:Button DockPanel.Dock="Right" Content="Hinzufügen" Icon="{ui:SymbolIcon TagAdd24}"
+                                                       ToolTip="Remove this tag from all selected mods" />
+                                            <ui:Button DockPanel.Dock="Right" Content="Add" Icon="{ui:SymbolIcon TagAdd24}"
                                                        Command="{Binding ApplyBulkTagCommand}"
-                                                       ToolTip="Diesen Tag zu allen ausgewählten Mods hinzufügen" />
+                                                       ToolTip="Add this tag to all selected mods" />
                                             <ui:TextBox Margin="0,0,6,0" PlaceholderText="Tag …" Icon="{ui:SymbolIcon TagMultiple24}"
                                                         Text="{Binding BulkTagText, UpdateSourceTrigger=PropertyChanged}">
                                                 <ui:TextBox.InputBindings>
@@ -652,14 +655,14 @@
                                         </DockPanel>
                                         <DockPanel Margin="0,6,0,0">
                                             <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0"
-                                                       Text="Gruppe (immer gemeinsam ein-/ausschalten):" />
-                                            <ui:Button DockPanel.Dock="Right" Content="Aus Gruppe entfernen" Icon="{ui:SymbolIcon LinkDismiss24}" Margin="6,0,0,0"
+                                                       Text="Group (always enable/disable together):" />
+                                            <ui:Button DockPanel.Dock="Right" Content="Remove from group" Icon="{ui:SymbolIcon LinkDismiss24}" Margin="6,0,0,0"
                                                        Command="{Binding ClearBulkGroupCommand}"
-                                                       ToolTip="Ausgewählte Mods aus ihrer Gruppe entfernen" />
-                                            <ui:Button DockPanel.Dock="Right" Content="Festlegen" Icon="{ui:SymbolIcon LinkAdd24}"
+                                                       ToolTip="Remove the selected mods from their group" />
+                                            <ui:Button DockPanel.Dock="Right" Content="Set" Icon="{ui:SymbolIcon LinkAdd24}"
                                                        Command="{Binding SetBulkGroupCommand}"
-                                                       ToolTip="Ausgewählte Mods in dieselbe Gruppe stellen – sie werden dann immer gemeinsam ein- und ausgeschaltet" />
-                                            <ui:TextBox Margin="0,0,6,0" PlaceholderText="Gruppenname …" Icon="{ui:SymbolIcon LinkMultiple24}"
+                                                       ToolTip="Put the selected mods in the same group – they will then always be enabled and disabled together" />
+                                            <ui:TextBox Margin="0,0,6,0" PlaceholderText="Group name …" Icon="{ui:SymbolIcon LinkMultiple24}"
                                                         Text="{Binding BulkGroupText, UpdateSourceTrigger=PropertyChanged}">
                                                 <ui:TextBox.InputBindings>
                                                     <KeyBinding Key="Enter" Command="{Binding SetBulkGroupCommand}" />
@@ -698,10 +701,10 @@
                                              version of this that still reaches this column via the row/cell selection
                                              below, but a template column's live-bound CheckBox never opens one, so
                                              every click here toggles immediately regardless of which row was current). -->
-                                        <DataGridTemplateColumn Header="Aktiv" Width="60" IsReadOnly="True">
+                                        <DataGridTemplateColumn Header="Active" Width="60" IsReadOnly="True">
                                             <DataGridTemplateColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                                    <Setter Property="ToolTip" Value="Häkchen setzen/entfernen schaltet den Mod sofort ein bzw. aus." />
+                                                    <Setter Property="ToolTip" Value="Checking/unchecking turns the mod on or off immediately." />
                                                 </Style>
                                             </DataGridTemplateColumn.HeaderStyle>
                                             <DataGridTemplateColumn.CellTemplate>
@@ -714,7 +717,7 @@
                                         <DataGridTemplateColumn Header="★" Width="34" SortMemberPath="IsFavorite" IsReadOnly="True" CanUserSort="True">
                                             <DataGridTemplateColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                                    <Setter Property="ToolTip" Value="Favorit" />
+                                                    <Setter Property="ToolTip" Value="Favorite" />
                                                 </Style>
                                             </DataGridTemplateColumn.HeaderStyle>
                                             <DataGridTemplateColumn.CellTemplate>
@@ -722,7 +725,7 @@
                                                     <ui:Button Appearance="Transparent" BorderThickness="0" Padding="4,2" HorizontalAlignment="Center"
                                                                Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                                CommandParameter="{Binding}"
-                                                               ToolTip="Als Favorit markieren/entfernen">
+                                                               ToolTip="Add/remove favorite">
                                                         <ui:SymbolIcon Symbol="Star28" FontSize="16" Filled="{Binding IsFavorite}">
                                                             <ui:SymbolIcon.Style>
                                                                 <Style TargetType="ui:SymbolIcon">
@@ -751,7 +754,7 @@
                                                              (update available, broken, ...), each in its own fixed-size slot. -->
                                                         <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ErrorCircle16" Margin="0,0,6,0"
                                                                        Foreground="{StaticResource DangerBrush}"
-                                                                       ToolTip="Mindestens eine Datei dieses Mods lässt sich nicht lesen (beschädigt, gesperrt oder kein gültiges Sims 4-Package/-Archiv).">
+                                                                       ToolTip="At least one file of this mod cannot be read (corrupted, locked, or not a valid Sims 4 package/archive).">
                                                             <ui:SymbolIcon.Style>
                                                                 <Style TargetType="ui:SymbolIcon">
                                                                     <Setter Property="Visibility" Value="Hidden" />
@@ -778,7 +781,7 @@
                                                         </ui:SymbolIcon>
                                                         <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ArrowCircleDown16" Margin="0,0,6,0"
                                                                        Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                                                                       ToolTip="Neuere Version auf CurseForge verfügbar – Details im Tab „Updates“.">
+                                                                       ToolTip="Newer version available on CurseForge – details in the “Updates” tab.">
                                                             <ui:SymbolIcon.Style>
                                                                 <Style TargetType="ui:SymbolIcon">
                                                                     <Setter Property="Visibility" Value="Hidden" />
@@ -793,7 +796,7 @@
                                                         <!-- Badge for folder mods where only some files are enabled -->
                                                         <Border DockPanel.Dock="Right" Margin="6,0,0,0" Padding="6,1" CornerRadius="4"
                                                                 BorderBrush="{StaticResource WarningBrush}" BorderThickness="1"
-                                                                ToolTip="Nur ein Teil der Dateien dieses Mods ist aktiv. Häkchen setzen aktiviert alle.">
+                                                                ToolTip="Only some of this mod's files are enabled. Checking the box enables all of them.">
                                                             <Border.Style>
                                                                 <Style TargetType="Border">
                                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -804,7 +807,7 @@
                                                                     </Style.Triggers>
                                                                 </Style>
                                                             </Border.Style>
-                                                            <TextBlock Text="teilweise" FontSize="11" Foreground="{StaticResource WarningBrush}" />
+                                                            <TextBlock Text="partial" FontSize="11" Foreground="{StaticResource WarningBrush}" />
                                                         </Border>
                                                         <ui:SymbolIcon DockPanel.Dock="Right" Symbol="Note16" Margin="6,0,0,0"
                                                                        Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" ToolTip="{Binding NoteTooltip}"
@@ -821,7 +824,7 @@
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
                                         <!-- Fixed widths: Auto columns get squeezed unpredictably when space is short. -->
-                                        <DataGridTemplateColumn Header="Kategorie" Width="130" SortMemberPath="CategoryLabel" IsReadOnly="True">
+                                        <DataGridTemplateColumn Header="Category" Width="130" SortMemberPath="CategoryLabel" IsReadOnly="True">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <DockPanel VerticalAlignment="Center" Background="Transparent" ToolTip="{Binding KindTooltip}">
@@ -842,17 +845,17 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Ersteller" Binding="{Binding CreatorLabel}" Width="100" IsReadOnly="True"
+                                        <DataGridTextColumn Header="Creator" Binding="{Binding CreatorLabel}" Width="100" IsReadOnly="True"
                                                             ElementStyle="{StaticResource TrimmedCell}">
                                             <DataGridTextColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                                    <Setter Property="ToolTip" Value="Aus Dateinamen und Package-Inhalten erkannt – eine Schätzung, kein Eintrag des Erstellers." />
+                                                    <Setter Property="ToolTip" Value="Detected from file names and package contents – an estimate, not an entry by the creator." />
                                                 </Style>
                                             </DataGridTextColumn.HeaderStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Größe" Binding="{Binding SizeLabel}" Width="72" IsReadOnly="True"
+                                        <DataGridTextColumn Header="Size" Binding="{Binding SizeLabel}" Width="72" IsReadOnly="True"
                                                             SortMemberPath="Model.TotalSizeBytes" />
-                                        <DataGridTemplateColumn Header="Geändert" Width="88" SortMemberPath="Model.LastModifiedUtc" IsReadOnly="True">
+                                        <DataGridTemplateColumn Header="Modified" Width="88" SortMemberPath="Model.LastModifiedUtc" IsReadOnly="True">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <TextBlock Text="{Binding LastModifiedLabel}" VerticalAlignment="Center" ToolTip="{Binding LastModifiedTooltip}" />
@@ -863,21 +866,21 @@
                                                             SortMemberPath="TrayUsage">
                                             <DataGridTextColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                                    <Setter Property="ToolTip" Value="In wie vielen Bibliothekseinträgen (Haushalte, Grundstücke, Räume) dieser Mod verwendet wird." />
+                                                    <Setter Property="ToolTip" Value="How many library items (households, lots, rooms) use this mod." />
                                                 </Style>
                                             </DataGridTextColumn.HeaderStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Reihenfolge" Binding="{Binding LoadOrderLabel}" Width="90" IsReadOnly="True"
+                                        <DataGridTextColumn Header="Load order" Binding="{Binding LoadOrderLabel}" Width="90" IsReadOnly="True"
                                                             SortMemberPath="LoadOrderRank">
                                             <DataGridTextColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                                    <Setter Property="ToolTip" Value="Tatsächliche Ladereihenfolge (das Spiel liest Dateien und Ordner alphabetisch, verschachtelt). Nach dieser Spalte sortiert lässt sich eine Zeile hierher ziehen, um sie per Nummern-Präfix (000_, 010_, …) umzusortieren – nur innerhalb desselben Ordners." />
+                                                    <Setter Property="ToolTip" Value="Actual load order (the game reads files and folders alphabetically, nested). When sorted by this column, a row can be dragged here to reorder it via a number prefix (000_, 010_, …) – only within the same folder." />
                                                 </Style>
                                             </DataGridTextColumn.HeaderStyle>
                                         </DataGridTextColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <TextBlock Text="Keine Mods gefunden – Suche oder Filter anpassen, oder einen anderen Mods-Ordner wählen.">
+                                <TextBlock Text="No mods found – adjust search or filter, or choose another Mods folder.">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -892,7 +895,7 @@
                             </Grid>
 
                             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"
-                                          ToolTip="Ziehen, um die Breite anzupassen" />
+                                          ToolTip="Drag to adjust the width" />
 
                             <!-- Details of the selected mod | conflicts -->
                             <TabControl Grid.Column="2" SelectedIndex="{Binding ModSideTabIndex}">
@@ -920,7 +923,7 @@
                                                     <ui:Button DockPanel.Dock="Right" VerticalAlignment="Top" Appearance="Transparent" BorderThickness="0" Padding="4,2"
                                                                Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                CommandParameter="{Binding Mod}"
-                                                               ToolTip="Als Favorit markieren/entfernen">
+                                                               ToolTip="Add/remove favorite">
                                                         <ui:SymbolIcon Symbol="Star28" FontSize="20" Filled="{Binding Mod.IsFavorite}">
                                                             <ui:SymbolIcon.Style>
                                                                 <Style TargetType="ui:SymbolIcon">
@@ -944,39 +947,39 @@
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Title}" Style="{StaticResource SectionHeader}" />
                                                         <TextBlock Text="{Binding CategoryLabel}" Margin="0,4,0,0" />
-                                                        <TextBlock Style="{StaticResource CaptionText}"><Run Text="Ersteller: " /><Run Text="{Binding CreatorLabel, Mode=OneWay}" /></TextBlock>
+                                                        <TextBlock Style="{StaticResource CaptionText}"><Run Text="Creator: " /><Run Text="{Binding CreatorLabel, Mode=OneWay}" /></TextBlock>
                                                         <TextBlock Text="{Binding CatalogLabel}" Style="{StaticResource HideWhenEmpty}" />
                                                         <TextBlock Text="{Binding LocationLabel}" Style="{StaticResource CaptionText}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <Border Margin="0,10,0,0" Padding="10,6" CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}"
                                                         Visibility="{Binding HasGameLabel, Converter={StaticResource BoolToVisibility}}"
-                                                        ToolTip="Dieser Mod ersetzt Ressourcen des Spiels selbst (Default Replacement bzw. Tuning-Override). Tuning-Overrides brechen nach Spiel-Updates am häufigsten.">
+                                                        ToolTip="This mod replaces resources of the game itself (default replacement or tuning override). Tuning overrides are what breaks most often after game updates.">
                                                     <DockPanel>
                                                         <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ArrowSwap24" Margin="0,0,8,0" VerticalAlignment="Top" />
                                                         <StackPanel>
-                                                            <TextBlock Text="Ersetzt Spielinhalte" FontWeight="SemiBold" />
+                                                            <TextBlock Text="Replaces game content" FontWeight="SemiBold" />
                                                             <TextBlock Text="{Binding GameLabel}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                                                         </StackPanel>
                                                     </DockPanel>
                                                 </Border>
                                                 <WrapPanel Margin="0,10,0,0">
-                                                    <ui:Button Content="Im Explorer zeigen" Icon="{ui:SymbolIcon Open24}" Margin="0,0,6,6" Command="{Binding OpenInExplorerCommand}" />
-                                                    <ui:Button Content="Als Sammelordner" Icon="{ui:SymbolIcon FolderMultiple16}" Margin="0,0,6,6"
+                                                    <ui:Button Content="Show in Explorer" Icon="{ui:SymbolIcon Open24}" Margin="0,0,6,6" Command="{Binding OpenInExplorerCommand}" />
+                                                    <ui:Button Content="Make collection" Icon="{ui:SymbolIcon FolderMultiple16}" Margin="0,0,6,6"
                                                                Command="{Binding MakeCollectionCommand}"
                                                                Visibility="{Binding CanMakeCollection, Converter={StaticResource BoolToVisibility}}"
-                                                               ToolTip="Jede Datei und jeder Unterordner dieses Ordners wird ein eigener Mod (z. B. für selbst angelegte Sammelordner wie „Haare“)." />
+                                                               ToolTip="Every file and subfolder in this folder becomes a mod of its own (e.g. for collection folders you created yourself, like “Hair”)." />
                                                     <Grid Margin="0,0,6,6">
-                                                        <ui:Button x:Name="MoveMenuButton" Content="Verschieben …" Icon="{ui:SymbolIcon ArrowMove24}"
+                                                        <ui:Button x:Name="MoveMenuButton" Content="Move …" Icon="{ui:SymbolIcon ArrowMove24}"
                                                                    Command="{Binding ToggleMoveMenuCommand}"
-                                                                   ToolTip="In einen anderen Sammelordner verschieben – Notizen, Tags und Profile bleiben zugeordnet." />
+                                                                   ToolTip="Move to a different collection folder – notes, tags and profiles stay attached." />
                                                         <Popup IsOpen="{Binding IsMoveMenuOpen}" PlacementTarget="{Binding ElementName=MoveMenuButton}"
                                                                Placement="Bottom" StaysOpen="False" AllowsTransparency="True" Width="260">
                                                             <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" BorderThickness="1"
                                                                     Background="{DynamicResource ApplicationBackgroundBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                                                                 <StackPanel>
-                                                                    <TextBlock Text="In Sammelordner verschieben" FontWeight="SemiBold" Margin="4,0,4,6" />
-                                                                    <ui:Button Content="Direkt im Mods-Ordner" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"
+                                                                    <TextBlock Text="Move to collection folder" FontWeight="SemiBold" Margin="4,0,4,6" />
+                                                                    <ui:Button Content="Directly in the Mods folder" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"
                                                                                Margin="0,0,0,4" Command="{Binding MoveToCollectionCommand}" CommandParameter=""
                                                                                Visibility="{Binding IsInCollection, Converter={StaticResource BoolToVisibility}}" />
                                                                     <ItemsControl ItemsSource="{Binding KnownCollections}">
@@ -990,12 +993,12 @@
                                                                         </ItemsControl.ItemTemplate>
                                                                     </ItemsControl>
                                                                     <ui:TextBox Text="{Binding MoveTargetText, UpdateSourceTrigger=PropertyChanged}"
-                                                                                PlaceholderText="Neuer Sammelordner …" Margin="0,2,0,4">
+                                                                                PlaceholderText="New collection folder …" Margin="0,2,0,4">
                                                                         <ui:TextBox.InputBindings>
                                                                             <KeyBinding Key="Enter" Command="{Binding MoveToCollectionCommand}" CommandParameter="{x:Null}" />
                                                                         </ui:TextBox.InputBindings>
                                                                     </ui:TextBox>
-                                                                    <ui:Button Content="Verschieben" Icon="{ui:SymbolIcon ArrowMove24}" HorizontalAlignment="Stretch"
+                                                                    <ui:Button Content="Move" Icon="{ui:SymbolIcon ArrowMove24}" HorizontalAlignment="Stretch"
                                                                                HorizontalContentAlignment="Left" Appearance="Primary"
                                                                                Command="{Binding MoveToCollectionCommand}" CommandParameter="{x:Null}" />
                                                                 </StackPanel>
@@ -1004,30 +1007,30 @@
                                                     </Grid>
                                                 </WrapPanel>
 
-                                                <TextBlock Text="Notizen" Style="{StaticResource SectionHeader}" Margin="0,8,0,4" />
-                                                <ui:TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Eigene Notiz …"
+                                                <TextBlock Text="Notes" Style="{StaticResource SectionHeader}" Margin="0,8,0,4" />
+                                                <ui:TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Your note …"
                                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="140" VerticalScrollBarVisibility="Auto" />
-                                                <ui:TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Warum installiert? (z. B. für eine Challenge)" Margin="0,6,0,0" />
-                                                <ui:TextBox Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Tags, durch Komma getrennt (z. B. Hochzeit, Lieblinge)" Margin="0,6,0,0"
-                                                            Icon="{ui:SymbolIcon Tag24}" ToolTip="Tags lassen sich in der Mod-Suche und der globalen Suche finden." />
-                                                <ui:TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Gruppe (z. B. Haar + passende Accessoires)" Margin="0,6,0,0"
+                                                <ui:TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Why installed? (e.g. for a challenge)" Margin="0,6,0,0" />
+                                                <ui:TextBox Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Tags, separated by commas (e.g. wedding, favorites)" Margin="0,6,0,0"
+                                                            Icon="{ui:SymbolIcon Tag24}" ToolTip="Tags can be found with the mod search and the global search." />
+                                                <ui:TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Group (e.g. hair + matching accessory)" Margin="0,6,0,0"
                                                             Icon="{ui:SymbolIcon LinkMultiple24}"
-                                                            ToolTip="Mods mit demselben Gruppennamen werden immer gemeinsam ein- und ausgeschaltet – z. B. ein Haar-Mod und sein passendes Accessoire." />
+                                                            ToolTip="Mods with the same group name are always enabled and disabled together – e.g. a hair mod and its matching accessory." />
                                                 <DockPanel Margin="0,6,0,0">
-                                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0" ToolTip="Link öffnen"
+                                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0" ToolTip="Open link"
                                                                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding DownloadUrl}" />
-                                                    <ui:TextBox Text="{Binding DownloadUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Download-Link (https://…)" Icon="{ui:SymbolIcon Link24}" />
+                                                    <ui:TextBox Text="{Binding DownloadUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Download link (https://…)" Icon="{ui:SymbolIcon Link24}" />
                                                 </DockPanel>
                                                 <DockPanel Margin="0,6,0,0">
-                                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0" ToolTip="Link öffnen"
+                                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0" ToolTip="Open link"
                                                                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding CreatorUrl}" />
-                                                    <ui:TextBox Text="{Binding CreatorUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Seite des Erstellers (https://…)" Icon="{ui:SymbolIcon Person24}" />
+                                                    <ui:TextBox Text="{Binding CreatorUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Creator's page (https://…)" Icon="{ui:SymbolIcon Person24}" />
                                                 </DockPanel>
-                                                <ui:Button Content="Notizen speichern" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Margin="0,8,0,0"
+                                                <ui:Button Content="Save notes" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Margin="0,8,0,0"
                                                            Command="{Binding SaveNotesCommand}" IsEnabled="{Binding IsDirty}"
-                                                           ToolTip="Notizen liegen außerhalb des Mods-Ordners und bleiben beim Umschalten, Sortieren und Aktualisieren erhalten." />
+                                                           ToolTip="Notes are stored outside the Mods folder and survive toggling, sorting and refreshing." />
 
-                                                <TextBlock Text="Dateien" Style="{StaticResource SectionHeader}" Margin="0,14,0,4" />
+                                                <TextBlock Text="Files" Style="{StaticResource SectionHeader}" Margin="0,14,0,4" />
                                                 <ItemsControl ItemsSource="{Binding Files}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
@@ -1037,7 +1040,7 @@
                                                 </ItemsControl>
                                             </StackPanel>
                                         </ScrollViewer>
-                                        <TextBlock Text="Einen Mod in der Liste auswählen, um Vorschau, Kategorie, Ersteller und Notizen zu sehen.">
+                                        <TextBlock Text="Select a mod in the list to see its preview, category, creator and notes.">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -1055,7 +1058,7 @@
                                     <TabItem.Header>
                                         <StackPanel Orientation="Horizontal">
                                             <ui:SymbolIcon Symbol="BranchFork24" Margin="0,0,6,0" />
-                                            <TextBlock><Run Text="Konflikte (" /><Run Text="{Binding ConflictGroups.Count, Mode=OneWay}" /><Run Text=")" /></TextBlock>
+                                            <TextBlock><Run Text="Conflicts (" /><Run Text="{Binding ConflictGroups.Count, Mode=OneWay}" /><Run Text=")" /></TextBlock>
                                         </StackPanel>
                                     </TabItem.Header>
                             <Grid Margin="0,8,0,0">
@@ -1067,12 +1070,13 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="1.2*" MinHeight="170" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
                                 <DockPanel Grid.Row="0" Margin="0,0,0,6">
                                     <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Wand24}" Appearance="Primary" Margin="8,0,0,0"
                                                VerticalAlignment="Top" Command="{Binding ApplySafeProposalsCommand}"
-                                               ToolTip="Deaktiviert in einem Schritt alle doppelt installierten Dateien, älteren Versionen, NonHQ-Varianten neben HQ und Einzeldateien, die schon in einem MERGED-Set stecken. Nichts wird gelöscht; alles lässt sich über den Verlauf rückgängig machen.">
+                                               ToolTip="Disables in one step all duplicate files, older versions, non-HQ variants next to HQ ones and single files already contained in a MERGED set. Nothing is deleted; everything can be undone from the history.">
                                         <ui:Button.Style>
                                             <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                                                 <Style.Triggers>
@@ -1082,15 +1086,19 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </ui:Button.Style>
-                                        <TextBlock><Run Text="Sichere Lösungen (" /><Run Text="{Binding SafeProposalCount, Mode=OneWay}" /><Run Text=")" /></TextBlock>
+                                        <TextBlock><Run Text="Safe solutions (" /><Run Text="{Binding SafeProposalCount, Mode=OneWay}" /><Run Text=")" /></TextBlock>
                                     </ui:Button>
+                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon EyeOff24}" Margin="8,0,0,0" VerticalAlignment="Top"
+                                               Command="{Binding DismissConflictCommand}"
+                                               ToolTip="Hides the selected conflict group from the list and counts because you reviewed it and accept it. No mod is changed; it comes back automatically if another mod joins the overlap, and can be restored under “Dismissed”."
+                                               Content="Dismiss" />
                                     <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowExportUp24}" Margin="8,0,0,0" VerticalAlignment="Top"
                                                Command="{Binding ExportConflictReportCommand}"
-                                               ToolTip="Alle Konfliktgruppen, betroffenen Ressourcen und Lösungsvorschläge als Text- oder CSV-Datei exportieren – z. B. um in der Community um Hilfe zu bitten."
-                                               Content="Bericht exportieren …" />
+                                               ToolTip="Export all conflict groups, affected resources and suggested resolutions as a text or CSV file – e.g. to ask the community for help."
+                                               Content="Export report …" />
                                     <ui:SymbolIcon DockPanel.Dock="Left" Symbol="BranchFork24" Margin="0,0,6,0" VerticalAlignment="Top" />
                                     <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding ConflictSummary}"
-                                               ToolTip="Ressourcen, die mehrere aktive Mods in unterschiedlicher Version bereitstellen – im Spiel gewinnt nur eine davon. Byte-identische Duplikate werden ignoriert." />
+                                               ToolTip="Resources that several enabled mods provide in different versions – only one of them wins in the game. Byte-identical duplicates are ignored." />
                                 </DockPanel>
 
                                 <!-- One row per set of mods that collide with each other -->
@@ -1121,7 +1129,7 @@
                                             </Style>
                                         </StackPanel.Style>
                                         <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="32" Foreground="{StaticResource SuccessBrush}" />
-                                        <TextBlock Style="{StaticResource EmptyStateText}" Margin="0,6,0,0" Text="Keine Konflikte zwischen aktiven Mods." />
+                                        <TextBlock Style="{StaticResource EmptyStateText}" Margin="0,6,0,0" Text="No conflicts between enabled mods." />
                                     </StackPanel>
                                 </Grid>
 
@@ -1133,7 +1141,7 @@
                                         <TabItem.Header>
                                             <StackPanel Orientation="Horizontal">
                                                 <ui:SymbolIcon Symbol="Wand24" Margin="0,0,6,0" />
-                                                <TextBlock><Run Text="Lösungen (" /><Run Text="{Binding GroupProposals.Count, Mode=OneWay}" /><Run Text=")" /></TextBlock>
+                                                <TextBlock><Run Text="Solutions (" /><Run Text="{Binding GroupProposals.Count, Mode=OneWay}" /><Run Text=")" /></TextBlock>
                                             </StackPanel>
                                         </TabItem.Header>
                                         <Grid>
@@ -1188,7 +1196,7 @@
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
                                             </ScrollViewer>
-                                            <TextBlock Text="Für diese Gruppe gibt es keinen automatischen Lösungsvorschlag.">
+                                            <TextBlock Text="There is no automatic solution for this group.">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -1202,18 +1210,18 @@
                                             </TextBlock>
                                         </Grid>
                                     </TabItem>
-                                    <TabItem ToolTip="Farbe = Schwere: rot hoch, orange mittel, grün niedrig">
+                                    <TabItem ToolTip="Color = severity: red high, orange medium, green low">
                                         <TabItem.Header>
                                             <StackPanel Orientation="Horizontal">
                                                 <ui:SymbolIcon Symbol="DocumentBulletList24" Margin="0,0,6,0" />
-                                                <TextBlock><Run Text="Ressourcen (" /><Run Text="{Binding SelectedConflictGroup.Items.Count, Mode=OneWay}" /><Run Text=")" /></TextBlock>
+                                                <TextBlock><Run Text="Resources (" /><Run Text="{Binding SelectedConflictGroup.Items.Count, Mode=OneWay}" /><Run Text=")" /></TextBlock>
                                             </StackPanel>
                                         </TabItem.Header>
                                 <ui:ListView Margin="0,6,0,0" ItemsSource="{Binding SelectedConflictGroup.Items}">
                                     <ui:ListView.View>
                                         <ui:GridView>
                                             <!-- Type colored by severity (the severity itself is in the tooltip) - saves a column. -->
-                                            <ui:GridViewColumn Header="Typ" Width="120">
+                                            <ui:GridViewColumn Header="Type" Width="120">
                                                 <ui:GridViewColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <TextBlock Text="{Binding TypeLabel}" Style="{StaticResource SeverityText}"
@@ -1222,7 +1230,7 @@
                                                     </DataTemplate>
                                                 </ui:GridViewColumn.CellTemplate>
                                             </ui:GridViewColumn>
-                                            <ui:GridViewColumn Header="Ressource / Modul" Width="250">
+                                            <ui:GridViewColumn Header="Resource / module" Width="250">
                                                 <ui:GridViewColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <TextBlock Text="{Binding KeyLabel}" FontFamily="Cascadia Mono, Consolas" FontSize="12"
@@ -1236,12 +1244,45 @@
                                     </TabItem>
                                 </TabControl>
 
+                                <!-- Dismissed groups and already-applied resolutions: hidden from the list, restorable here -->
+                                <Expander Grid.Row="6" Margin="0,8,0,0">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="EyeOff24" Margin="0,0,6,0" />
+                                            <TextBlock><Run Text="Dismissed: " /><Run Text="{Binding DismissedConflicts.Count, Mode=OneWay}" /></TextBlock>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <Expander.Style>
+                                        <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DismissedConflicts.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Expander.Style>
+                                    <ListBox ItemsSource="{Binding DismissedConflicts}" MaxHeight="130"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel>
+                                                    <ui:Button DockPanel.Dock="Right" Content="Restore" Margin="8,0,0,0"
+                                                               Command="{Binding DataContext.RestoreConflictCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                               CommandParameter="{Binding}"
+                                                               ToolTip="Show this entry in the conflict list again." />
+                                                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Expander>
+
                                 <!-- Files that could not be checked or are ignored by the game -->
                                 <Expander Grid.Row="5" Margin="0,8,0,0">
                                     <Expander.Header>
                                         <StackPanel Orientation="Horizontal">
                                             <ui:SymbolIcon Symbol="Warning24" Foreground="{StaticResource WarningBrush}" Margin="0,0,6,0" />
-                                            <TextBlock><Run Text="Warnungen: " /><Run Text="{Binding ScanWarnings.Count, Mode=OneWay}" /></TextBlock>
+                                            <TextBlock><Run Text="Warnings: " /><Run Text="{Binding ScanWarnings.Count, Mode=OneWay}" /></TextBlock>
                                         </StackPanel>
                                     </Expander.Header>
                                     <Expander.Style>
@@ -1268,7 +1309,7 @@
                                     <TabItem.Header>
                                         <StackPanel Orientation="Horizontal">
                                             <ui:SymbolIcon Symbol="Box24" Margin="0,0,6,0" />
-                                            <TextBlock Text="Inhalt" />
+                                            <TextBlock Text="Contents" />
                                         </StackPanel>
                                     </TabItem.Header>
                                     <Grid DataContext="{Binding ModDetails}" Margin="2,8,4,4">
@@ -1292,22 +1333,22 @@
                                                   Visibility="{Binding HasPackages, Converter={StaticResource BoolToVisibility}}" />
                                         <TextBlock Grid.Row="1" Text="{Binding ContentSummary}" TextWrapping="Wrap" Margin="0,8,0,0" />
                                         <WrapPanel Grid.Row="2" Margin="0,8,0,6">
-                                            <ui:Button Content="Optimieren" Icon="{ui:SymbolIcon ArrowMinimize24}" Margin="0,0,6,6"
+                                            <ui:Button Content="Optimize" Icon="{ui:SymbolIcon ArrowMinimize24}" Margin="0,0,6,6"
                                                        Command="{Binding OptimizeCommand}" IsEnabled="{Binding CanOptimize}"
-                                                       ToolTip="Doppelte Einträge entfernen und unkomprimierte Ressourcen verlustfrei komprimieren (wie „Batch Fix“ in Sims 4 Studio). Rückgängig machbar." />
-                                            <ui:Button Content="Zerlegen" Icon="{ui:SymbolIcon SplitVertical24}" Margin="0,0,6,6"
+                                                       ToolTip="Remove duplicate entries and compress uncompressed resources losslessly (like “Batch Fix” in Sims 4 Studio). Saves disk space only – it has a negligible effect on load time or FPS. Can be undone." />
+                                            <ui:Button Content="Split" Icon="{ui:SymbolIcon SplitVertical24}" Margin="0,0,6,6"
                                                        Command="{Binding UnmergeCommand}"
                                                        Visibility="{Binding CanUnmerge, Converter={StaticResource BoolToVisibility}}"
-                                                       ToolTip="Ein zusammengeführtes Package wieder in seine Originaldateien aufteilen – z. B. um einen Teil davon zu entfernen." />
+                                                       ToolTip="Split a merged package back into its original files – e.g. to remove part of it." />
                                             <TextBlock Text="{Binding OptimizeHint}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
                                         </WrapPanel>
                                         <ui:ListView Grid.Row="3" ItemsSource="{Binding ResourceTypes}" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                                             <ui:ListView.View>
                                                 <ui:GridView>
-                                                    <ui:GridViewColumn Header="Typ" Width="190" DisplayMemberBinding="{Binding Name}" />
-                                                    <ui:GridViewColumn Header="Anzahl" Width="64" DisplayMemberBinding="{Binding Count}" />
-                                                    <ui:GridViewColumn Header="Gespeichert" Width="90" DisplayMemberBinding="{Binding StoredLabel}" />
-                                                    <ui:GridViewColumn Header="Entpackt" Width="90" DisplayMemberBinding="{Binding MemoryLabel}" />
+                                                    <ui:GridViewColumn Header="Type" Width="190" DisplayMemberBinding="{Binding Name}" />
+                                                    <ui:GridViewColumn Header="Count" Width="64" DisplayMemberBinding="{Binding Count}" />
+                                                    <ui:GridViewColumn Header="Stored" Width="90" DisplayMemberBinding="{Binding StoredLabel}" />
+                                                    <ui:GridViewColumn Header="Unpacked" Width="90" DisplayMemberBinding="{Binding MemoryLabel}" />
                                                     <ui:GridViewColumn Header="ID" Width="90" DisplayMemberBinding="{Binding TypeId}" />
                                                 </ui:GridView>
                                             </ui:ListView.View>
@@ -1324,27 +1365,27 @@
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
                                     <ui:SymbolIcon Symbol="People24" Margin="0,0,6,0" />
-                                    <TextBlock Text="Profile" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Profiles" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <WrapPanel VerticalAlignment="Center">
                                     <ComboBox Width="180" Margin="0,0,6,0" ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding SelectedProfileName}"
-                                              ToolTip="Gespeicherte Mod-Auswahlen" />
-                                    <ui:Button Content="Anwenden" Icon="{ui:SymbolIcon Play24}" Appearance="Primary" Margin="0,0,6,0"
+                                              ToolTip="Saved mod selections" />
+                                    <ui:Button Content="Apply" Icon="{ui:SymbolIcon Play24}" Appearance="Primary" Margin="0,0,6,0"
                                                Command="{Binding ApplySelectedProfileCommand}"
-                                               ToolTip="Aktiviert genau die Mods des Profils und deaktiviert alle anderen." />
-                                    <ui:Button Content="Löschen" Icon="{ui:SymbolIcon Delete24}" Margin="0,0,24,0"
+                                               ToolTip="Enables exactly the profile's mods and disables all others." />
+                                    <ui:Button Content="Delete" Icon="{ui:SymbolIcon Delete24}" Margin="0,0,24,0"
                                                Command="{Binding DeleteSelectedProfileCommand}"
-                                               ToolTip="Ausgewähltes Profil löschen (die Mods selbst bleiben unverändert)." />
-                                    <ui:TextBox Width="180" Margin="0,0,6,0" PlaceholderText="Neuer Profilname"
+                                               ToolTip="Delete the selected profile (the mods themselves stay unchanged)." />
+                                    <ui:TextBox Width="180" Margin="0,0,6,0" PlaceholderText="New profile name"
                                                 Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}"
-                                                ToolTip="Name für die aktuelle Mod-Auswahl – Enter speichert.">
+                                                ToolTip="Name for the current mod selection – Enter saves.">
                                         <ui:TextBox.InputBindings>
                                             <KeyBinding Key="Enter" Command="{Binding SaveProfileCommand}" />
                                         </ui:TextBox.InputBindings>
                                     </ui:TextBox>
-                                    <ui:Button Content="Als Profil speichern" Icon="{ui:SymbolIcon Save24}"
+                                    <ui:Button Content="Save as profile" Icon="{ui:SymbolIcon Save24}"
                                                Command="{Binding SaveProfileCommand}"
-                                               ToolTip="Speichert, welche Mods gerade aktiv sind. Ein vorhandenes Profil gleichen Namens wird aktualisiert." />
+                                               ToolTip="Saves which mods are enabled right now. An existing profile with the same name is updated." />
                                 </WrapPanel>
                             </DockPanel>
                         </Border>
@@ -1356,7 +1397,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Grid24" Margin="0,0,6,0" />
-                            <TextBlock Text="Katalog" />
+                            <TextBlock Text="Catalog" />
                         </StackPanel>
                     </TabItem.Header>
 
@@ -1374,16 +1415,16 @@
                         </DockPanel>
 
                         <WrapPanel Grid.Row="1" Margin="0,0,0,8">
-                            <ui:TextBox Width="260" Margin="0,0,8,6" PlaceholderText="Name, Datei oder Ersteller …" Icon="{ui:SymbolIcon Search24}"
+                            <ui:TextBox Width="260" Margin="0,0,8,6" PlaceholderText="Name, file or creator …" Icon="{ui:SymbolIcon Search24}"
                                         ClearButtonEnabled="True" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
                             <ComboBox Width="190" Margin="0,0,8,6" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding CategoryFilter}"
-                                      ToolTip="Kategorie (aus dem Inhalt der Packages ermittelt)" />
+                                      ToolTip="Category (determined from the package contents)" />
                             <ComboBox Width="160" Margin="0,0,8,6" ItemsSource="{Binding AgeOptions}" SelectedItem="{Binding AgeFilter}"
-                                      ToolTip="Altersstufe (nur CAS-Inhalte)" />
+                                      ToolTip="Age (CAS content only)" />
                             <ComboBox Width="110" Margin="0,0,8,6" ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding GenderFilter}"
-                                      ToolTip="Geschlecht (nur CAS-Inhalte)" />
-                            <CheckBox Content="Nur aktive" IsChecked="{Binding OnlyEnabled}" Margin="4,0,12,6" VerticalAlignment="Center" />
-                            <ui:Button Content="Filter zurücksetzen" Icon="{ui:SymbolIcon FilterDismiss24}" Command="{Binding ResetFiltersCommand}" Margin="0,0,12,6" />
+                                      ToolTip="Gender (CAS content only)" />
+                            <CheckBox Content="Enabled only" IsChecked="{Binding OnlyEnabled}" Margin="4,0,12,6" VerticalAlignment="Center" />
+                            <ui:Button Content="Reset filters" Icon="{ui:SymbolIcon FilterDismiss24}" Command="{Binding ResetFiltersCommand}" Margin="0,0,12,6" />
                             <TextBlock Text="{Binding CountLabel}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,0,6" />
                         </WrapPanel>
 
@@ -1418,9 +1459,9 @@
                                             </Grid.InputBindings>
                                             <Grid.ContextMenu>
                                                 <ContextMenu>
-                                                    <MenuItem Header="In der Mod-Liste zeigen" Command="{Binding PlacementTarget.Tag.ShowInModsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
-                                                    <MenuItem Header="Aktivieren/Deaktivieren" Command="{Binding PlacementTarget.Tag.ToggleModCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
-                                                    <MenuItem Header="Im Explorer zeigen" Command="{Binding PlacementTarget.Tag.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
+                                                    <MenuItem Header="Show in mod list" Command="{Binding PlacementTarget.Tag.ShowInModsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
+                                                    <MenuItem Header="Enable/disable" Command="{Binding PlacementTarget.Tag.ToggleModCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
+                                                    <MenuItem Header="Show in Explorer" Command="{Binding PlacementTarget.Tag.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
                                                 </ContextMenu>
                                             </Grid.ContextMenu>
                                             <Grid.Tag>
@@ -1433,7 +1474,7 @@
                                                     <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" Padding="4,1" CornerRadius="4"
                                                             Background="{StaticResource WarningBrush}"
                                                             Visibility="{Binding IsEnabled, Converter={StaticResource InverseBoolToVisibility}}">
-                                                        <TextBlock Text="aus" FontSize="10" Foreground="Black" />
+                                                        <TextBlock Text="off" FontSize="10" Foreground="Black" />
                                                     </Border>
                                                 </Grid>
                                             </Border>
@@ -1445,7 +1486,7 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
-                            <TextBlock Text="Keine Einträge – Filter anpassen oder warten, bis der Katalog aufgebaut ist.">
+                            <TextBlock Text="No entries – adjust the filters or wait until the catalog is built.">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -1466,7 +1507,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Library24" Margin="0,0,6,0" />
-                            <TextBlock Text="Bibliothek (Tray)" />
+                            <TextBlock Text="Library (Tray)" />
                         </StackPanel>
                     </TabItem.Header>
 
@@ -1488,26 +1529,26 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <WrapPanel Grid.Column="3" HorizontalAlignment="Right">
-                                <ui:Button Content="Downloads installieren …" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Margin="6,0,0,4"
+                                <ui:Button Content="Install downloads …" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Margin="6,0,0,4"
                                            Command="{Binding InstallDownloadsCommand}"
-                                           ToolTip="ZIP/RAR/7z-Archive oder einzelne Dateien installieren: Tray-Dateien kommen unverändert nach Tray, CC (.package/.ts4script) nach Mods. Vor dem Kopieren siehst du eine Übersicht." />
-                                <ui:Button Content="Ordner installieren …" Icon="{ui:SymbolIcon FolderAdd24}" Margin="6,0,0,4"
+                                           ToolTip="Install ZIP/RAR/7z archives or single files: Tray files go unchanged to Tray, CC (.package/.ts4script) to Mods. You see an overview before anything is copied." />
+                                <ui:Button Content="Install folder …" Icon="{ui:SymbolIcon FolderAdd24}" Margin="6,0,0,4"
                                            Command="{Binding InstallDownloadFolderCommand}"
-                                           ToolTip="Einen bereits entpackten Download-Ordner installieren – oder einen entfernten Eintrag aus der Sicherung wiederherstellen." />
-                                <ui:Button Content="Sicherung …" Icon="{ui:SymbolIcon ShieldCheckmark24}" Margin="6,0,0,4"
+                                           ToolTip="Install an already extracted download folder – or restore a removed item from the backup." />
+                                <ui:Button Content="Backup …" Icon="{ui:SymbolIcon ShieldCheckmark24}" Margin="6,0,0,4"
                                            Command="{Binding CreateBackupCommand}"
-                                           ToolTip="Tray (Bibliothek) und Saves (Spielstände), optional auch Mods, als ZIP sichern." />
+                                           ToolTip="Back up Tray (library) and saves, optionally also mods, as a ZIP." />
                                 <ui:Button Icon="{ui:SymbolIcon ArrowSync24}" Margin="6,0,0,4"
                                            Command="{Binding RefreshCommand}"
-                                           ToolTip="Bibliothek neu einlesen" />
+                                           ToolTip="Reload library" />
                             </WrapPanel>
                             <ui:TextBox x:Name="TraySearchBox" Grid.Column="0" Margin="0,0,8,4"
-                                        PlaceholderText="Name, Ersteller, Sims, Tags … (Strg+F)" Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True"
+                                        PlaceholderText="Name, creator, Sims, tags … (Ctrl+F)" Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True"
                                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                        ToolTip="Sucht in Name, Ersteller, Sims, Beschreibung und Tags" />
+                                        ToolTip="Searches name, creator, Sims, description and tags" />
                             <ComboBox Grid.Column="1" Width="180" Margin="0,0,0,4"
                                       ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding TypeFilter}"
-                                      ToolTip="Nach Art filtern oder nur problematische Einträge zeigen" />
+                                      ToolTip="Filter by type or show only problematic items" />
                         </Grid>
 
                         <DockPanel Grid.Row="1" Margin="0,0,0,8">
@@ -1531,7 +1572,7 @@
                                         <MouseBinding Gesture="LeftDoubleClick" Command="{Binding ShowInExplorerCommand}" />
                                     </DataGrid.InputBindings>
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="Typ" Width="52" SortMemberPath="TypeLabel">
+                                        <DataGridTemplateColumn Header="Type" Width="52" SortMemberPath="TypeLabel">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent" ToolTip="{Binding TypeLabel}">
@@ -1558,12 +1599,12 @@
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="130" ElementStyle="{StaticResource TrimmedCell}" />
-                                        <DataGridTextColumn Header="Ersteller" Binding="{Binding Creator}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
+                                        <DataGridTextColumn Header="Creator" Binding="{Binding Creator}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
                                         <DataGridTextColumn Header="Sims" Binding="{Binding SimsLabel}" Width="1.5*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
                                         <DataGridTextColumn Header="CC" Binding="{Binding CcLabel}" Width="Auto" SortMemberPath="Cc.Count">
                                             <DataGridTextColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                                    <Setter Property="ToolTip" Value="Anzahl verwendeter CC-Dateien aus deinem Mods-Ordner (davon deaktiviert)" />
+                                                    <Setter Property="ToolTip" Value="Number of CC files used from your Mods folder (of which disabled)" />
                                                 </Style>
                                             </DataGridTextColumn.HeaderStyle>
                                         </DataGridTextColumn>
@@ -1594,10 +1635,10 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Datum" Binding="{Binding DateLabel}" Width="96" SortMemberPath="SortDate" />
+                                        <DataGridTextColumn Header="Date" Binding="{Binding DateLabel}" Width="96" SortMemberPath="SortDate" />
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <TextBlock Text="Keine Einträge – über „Downloads installieren“ Haushalte, Grundstücke oder Räume hinzufügen, oder Suche/Filter anpassen.">
+                                <TextBlock Text="No entries – add households, lots or rooms with “Install downloads”, or adjust search/filter.">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -1632,7 +1673,7 @@
                                     </StackPanel.Style>
                                     <ui:SymbolIcon Symbol="Library24" FontSize="32" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     <TextBlock Style="{StaticResource EmptyStateText}" Margin="0,8,0,0"
-                                               Text="Einen Eintrag links auswählen, um Details, verwendeten CC und Aktionen zu sehen." />
+                                               Text="Select an item on the left to see details, used CC and actions." />
                                 </StackPanel>
                                 <DockPanel DataContext="{Binding SelectedItem}">
                                     <DockPanel.Style>
@@ -1648,13 +1689,13 @@
                                     <StackPanel DockPanel.Dock="Top">
                                         <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
                                         <TextBlock Style="{StaticResource CaptionText}" Margin="0,2,0,0">
-                                            <Run Text="{Binding TypeLabel, Mode=OneWay}" /><Run Text=" von " /><Run Text="{Binding Creator, Mode=OneWay}" FontWeight="SemiBold" />
+                                            <Run Text="{Binding TypeLabel, Mode=OneWay}" /><Run Text=" by " /><Run Text="{Binding Creator, Mode=OneWay}" FontWeight="SemiBold" />
                                         </TextBlock>
                                         <!-- The file list lives in the tooltip so the CC list keeps its space. -->
                                         <TextBlock Style="{StaticResource CaptionText}" Margin="0,2,0,0" Text="{Binding DetailsLabel}" Cursor="Help">
                                             <TextBlock.ToolTip>
                                                 <StackPanel>
-                                                    <TextBlock Text="Tray-Dateien" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                                    <TextBlock Text="Tray files" FontWeight="SemiBold" Margin="0,0,0,4" />
                                                     <ItemsControl ItemsSource="{Binding FileNames}" FontFamily="Cascadia Mono, Consolas" FontSize="12" />
                                                 </StackPanel>
                                             </TextBlock.ToolTip>
@@ -1675,11 +1716,11 @@
                                         </TextBlock>
                                         <TextBlock Margin="0,6,0,0" Foreground="{StaticResource DangerBrush}" Text="{Binding ProblemsLabel}"
                                                    TextWrapping="Wrap" Style="{StaticResource HideWhenEmpty}" />
-                                        <!-- From the game index (tab "Spiel") -->
+                                        <!-- From the game index (tab "Game") -->
                                         <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource HideWhenEmpty}" Text="{Binding PacksLabel}"
-                                                   ToolTip="Packs, aus denen der Eintrag Objekte oder CAS-Teile verwendet. Ohne sie fehlen diese Teile im Spiel." />
+                                                   ToolTip="Packs whose objects or CAS parts the item uses. Without them these parts are missing in the game." />
                                         <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding MissingLabel}"
-                                                   ToolTip="Teile, die weder ein Mod noch das Spiel enthält – meist fehlender CC. Bei Grundstücken und Räumen speichert das Spiel die Daten komprimiert; dort ist diese Prüfung nicht möglich.">
+                                                   ToolTip="Parts that neither a mod nor the game contains – usually missing CC. The game stores lots and rooms compressed; this check is not possible there.">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource HideWhenEmpty}">
                                                     <Style.Triggers>
@@ -1694,25 +1735,25 @@
                                                    ToolTip="{Binding Description}" Style="{StaticResource HideWhenEmpty}" />
 
                                         <WrapPanel Margin="0,12,0,6" DataContext="{Binding DataContext, ElementName=TrayRoot}">
-                                            <ui:Button Content="CC aktivieren" Icon="{ui:SymbolIcon CheckmarkCircle24}" Appearance="Primary" Margin="0,0,6,6"
+                                            <ui:Button Content="Enable CC" Icon="{ui:SymbolIcon CheckmarkCircle24}" Appearance="Primary" Margin="0,0,6,6"
                                                        Command="{Binding EnableRequiredCcCommand}"
-                                                       ToolTip="Aktiviert alle deaktivierten Mods, die dieser Eintrag verwendet." />
-                                            <ui:Button Content="Exportieren" Icon="{ui:SymbolIcon FolderArrowRight24}" Margin="0,0,6,6"
+                                                       ToolTip="Enables all disabled mods this item uses." />
+                                            <ui:Button Content="Export" Icon="{ui:SymbolIcon FolderArrowRight24}" Margin="0,0,6,6"
                                                        Command="{Binding ExportFolderCommand}"
-                                                       ToolTip="Tray-Dateien und verwendeten CC in einen Ordner kopieren (Tray\ + Mods\) – z. B. zum Weitergeben." />
+                                                       ToolTip="Copy Tray files and used CC into a folder (Tray\ + Mods\) – e.g. to share them." />
                                             <ui:Button Icon="{ui:SymbolIcon FolderZip24}" Margin="0,0,6,6"
                                                        Command="{Binding ExportZipCommand}"
-                                                       ToolTip="Als ZIP exportieren – wie „Exportieren“, aber als einzelnes Archiv." />
+                                                       ToolTip="Export as ZIP – like “Export”, but as a single archive." />
                                             <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="0,0,6,6"
                                                        Command="{Binding ShowInExplorerCommand}"
-                                                       ToolTip="Tray-Dateien im Explorer zeigen (auch per Doppelklick auf den Eintrag)" />
+                                                       ToolTip="Show Tray files in Explorer (also by double-clicking the item)" />
                                             <ui:Button Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Margin="0,0,6,6"
                                                        Command="{Binding DeleteSelectedCommand}"
-                                                       ToolTip="Aus der Bibliothek entfernen – die Dateien werden in einen Sicherungsordner verschoben, der CC bleibt unverändert." />
+                                                       ToolTip="Remove from the library – the files are moved to a backup folder, the CC stays unchanged." />
                                         </WrapPanel>
 
                                         <TextBlock Style="{StaticResource SectionHeader}" FontSize="13" Margin="0,4,0,6">
-                                            <Run Text="Verwendeter CC" /><Run Text=" (" /><Run Text="{Binding Cc.Count, Mode=OneWay}" /><Run Text=")" />
+                                            <Run Text="Used CC" /><Run Text=" (" /><Run Text="{Binding Cc.Count, Mode=OneWay}" /><Run Text=")" />
                                         </TextBlock>
                                     </StackPanel>
 
@@ -1728,14 +1769,14 @@
                                                             </DataTemplate>
                                                         </ui:GridViewColumn.CellTemplate>
                                                     </ui:GridViewColumn>
-                                                    <ui:GridViewColumn Header="Datei" Width="120">
+                                                    <ui:GridViewColumn Header="File" Width="120">
                                                         <ui:GridViewColumn.CellTemplate>
                                                             <DataTemplate>
                                                                 <TextBlock Text="{Binding FileLabel}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileLabel}" />
                                                             </DataTemplate>
                                                         </ui:GridViewColumn.CellTemplate>
                                                     </ui:GridViewColumn>
-                                                    <ui:GridViewColumn Header="Art" DisplayMemberBinding="{Binding CategoriesLabel}" Width="64" />
+                                                    <ui:GridViewColumn Header="Kind" DisplayMemberBinding="{Binding CategoriesLabel}" Width="64" />
                                                     <!-- Status as icon (text in tooltip) so all columns fit the narrow details card -->
                                                     <ui:GridViewColumn Header="" Width="40">
                                                         <ui:GridViewColumn.CellTemplate>
@@ -1762,7 +1803,7 @@
                                                 </ui:GridView>
                                             </ui:ListView.View>
                                         </ui:ListView>
-                                        <TextBlock Text="Kein CC aus deinem Mods-Ordner gefunden – der Eintrag nutzt nur Spielinhalte (oder benötigter CC fehlt).">
+                                        <TextBlock Text="No CC from your Mods folder found – the item only uses game content (or required CC is missing).">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -1782,11 +1823,11 @@
 
                         <!-- Files in the wrong place (tray files in Mods, mods in Tray, unpacked downloads, ...) -->
                         <Expander Grid.Row="3" Margin="0,10,0,0" IsExpanded="False"
-                          ToolTip="Dateien, die das Spiel an ihrem aktuellen Ort nicht lädt – aufklappen für Details und Lösungen.">
+                          ToolTip="Files the game does not load where they are – expand for details and solutions.">
                             <Expander.Header>
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Symbol="Warning24" Foreground="{StaticResource WarningBrush}" Margin="0,0,6,0" />
-                                    <TextBlock><Run Text="Dateien am falschen Ort: " /><Run Text="{Binding Issues.Count, Mode=OneWay}" /></TextBlock>
+                                    <TextBlock><Run Text="Files in the wrong place: " /><Run Text="{Binding Issues.Count, Mode=OneWay}" /></TextBlock>
                                 </StackPanel>
                             </Expander.Header>
                             <Expander.Style>
@@ -1800,13 +1841,13 @@
                             </Expander.Style>
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0">
-                                    <ui:Button Content="Automatisch aufräumen" Icon="{ui:SymbolIcon Broom24}" HorizontalAlignment="Stretch" Margin="0,0,0,6"
+                                    <ui:Button Content="Clean up automatically" Icon="{ui:SymbolIcon Broom24}" HorizontalAlignment="Stretch" Margin="0,0,0,6"
                                                Command="{Binding FixIssuesCommand}"
-                                               ToolTip="Tray-Dateien nach Tray und Mod-Dateien nach Mods verschieben. Identische Duplikate werden gesichert statt gelöscht." />
-                                    <ui:Button Content="Archiv installieren" Icon="{ui:SymbolIcon Archive24}" HorizontalAlignment="Stretch"
+                                               ToolTip="Move Tray files to Tray and mod files to Mods. Identical duplicates are backed up instead of deleted." />
+                                    <ui:Button Content="Install archive" Icon="{ui:SymbolIcon Archive24}" HorizontalAlignment="Stretch"
                                                Command="{Binding InstallIssueArchiveCommand}"
                                                CommandParameter="{Binding SelectedItem, ElementName=IssueList}"
-                                               ToolTip="Den links ausgewählten, nicht entpackten Download installieren." />
+                                               ToolTip="Install the unextracted download selected on the left." />
                                 </StackPanel>
                                 <ListBox x:Name="IssueList" ItemsSource="{Binding Issues}" MaxHeight="110"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -1848,11 +1889,11 @@
                             <Grid Margin="0,0,6,0">
                                 <ui:SymbolIcon Symbol="Stethoscope24" />
                                 <Border Style="{StaticResource TabBadge}" Visibility="{Binding NewErrorCount, Converter={StaticResource CountToVisibility}}"
-                                        ToolTip="{Binding NewErrorCount, StringFormat='{}{0} neue Fehler'}">
+                                        ToolTip="{Binding NewErrorCount, StringFormat='{}{0} new errors'}">
                                     <TextBlock Text="{Binding NewErrorCount}" Style="{StaticResource TabBadgeText}" />
                                 </Border>
                             </Grid>
-                            <TextBlock Text="Diagnose" />
+                            <TextBlock Text="Diagnostics" />
                         </StackPanel>
                     </TabItem.Header>
 
@@ -1873,14 +1914,14 @@
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0" Margin="0,0,0,8">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <ui:Button Content="Alte aufräumen" Icon="{ui:SymbolIcon Broom24}" Margin="6,0,0,0" Command="{Binding CleanupOldLogsCommand}"
-                                               ToolTip="Protokolle aus älteren Spielversionen in die Sicherung verschieben." />
+                                    <ui:Button Content="Clean up old" Icon="{ui:SymbolIcon Broom24}" Margin="6,0,0,0" Command="{Binding CleanupOldLogsCommand}"
+                                               ToolTip="Move logs from older game versions to the backup." />
                                     <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0" Command="{Binding OpenLogCommand}"
-                                               ToolTip="Protokolldatei im Explorer zeigen" />
+                                               ToolTip="Show log file in Explorer" />
                                 </StackPanel>
                                 <ui:SymbolIcon DockPanel.Dock="Left" Symbol="DocumentError24" FontSize="20" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource SectionHeader}" Text="Fehlerprotokolle" />
+                                    <TextBlock Style="{StaticResource SectionHeader}" Text="Error logs" />
                                     <TextBlock Style="{StaticResource CaptionText}" Text="{Binding LogSummary}" />
                                 </StackPanel>
                             </DockPanel>
@@ -1914,7 +1955,7 @@
                                         </DataTemplate>
                                     </ui:ListView.ItemTemplate>
                                 </ui:ListView>
-                                <TextBlock Text="Keine Fehlerprotokolle vorhanden.">
+                                <TextBlock Text="No error logs present.">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -1940,7 +1981,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <DockPanel Margin="0,0,0,6">
-                                                        <ui:Button DockPanel.Dock="Right" Content="Deaktivieren" Icon="{ui:SymbolIcon DismissCircle24}" Margin="8,0,0,0"
+                                                        <ui:Button DockPanel.Dock="Right" Content="Disable" Icon="{ui:SymbolIcon DismissCircle24}" Margin="8,0,0,0"
                                                                    Command="{Binding DataContext.DisableSuspectCommand, ElementName=DiagnoseRoot}" CommandParameter="{Binding}" />
                                                         <StackPanel>
                                                             <TextBlock FontWeight="SemiBold" Text="{Binding Mod.DisplayName}" />
@@ -1950,7 +1991,7 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <TextBlock Margin="0,6,0,4" Style="{StaticResource CaptionText}" Text="Protokoll:" />
+                                        <TextBlock Margin="0,6,0,4" Style="{StaticResource CaptionText}" Text="Log:" />
                                     </StackPanel>
                                     <TextBox Text="{Binding Details, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas" FontSize="11"
                                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" />
@@ -1964,30 +2005,30 @@
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                                     <ui:SymbolIcon Symbol="BranchFork24" FontSize="20" Margin="0,0,8,0" />
-                                    <TextBlock Style="{StaticResource SectionHeader}" Text="50/50-Assistent" VerticalAlignment="Center" />
+                                    <TextBlock Style="{StaticResource SectionHeader}" Text="50/50 assistant" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <!-- Idle -->
                                 <StackPanel DockPanel.Dock="Top" Visibility="{Binding IsBisectIdle, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Style="{StaticResource CaptionText}"
-                                               Text="Die bewährte Methode aus allen Sims-Foren, um einen kaputten Mod zu finden: Die Hälfte der Mods wird deaktiviert, du testest das Spiel, und je nach Ergebnis wird die verdächtige Hälfte weiter geteilt – bis nur noch der Verursacher übrig ist. Das Tool übernimmt das Umschalten und merkt sich den Fortschritt." />
-                                    <TextBlock Margin="0,12,0,4" Text="Welches Problem tritt auf?" />
-                                    <ui:TextBox PlaceholderText="z. B. „Absturz beim Laden“ oder „Sims bleiben stehen“" Text="{Binding BisectProblem, UpdateSourceTrigger=PropertyChanged}" />
-                                    <ui:Button Margin="0,10,0,0" Content="50/50-Test starten" Icon="{ui:SymbolIcon Play24}" Appearance="Primary" Command="{Binding StartBisectCommand}" />
+                                               Text="The proven method from every Sims forum to find a broken mod: half of the mods are disabled, you test the game, and depending on the result the suspicious half is split again – until only the culprit is left. The tool does the switching and remembers the progress." />
+                                    <TextBlock Margin="0,12,0,4" Text="What problem occurs?" />
+                                    <ui:TextBox PlaceholderText="e.g. “crash while loading” or “Sims freeze”" Text="{Binding BisectProblem, UpdateSourceTrigger=PropertyChanged}" />
+                                    <ui:Button Margin="0,10,0,0" Content="Start 50/50 test" Icon="{ui:SymbolIcon Play24}" Appearance="Primary" Command="{Binding StartBisectCommand}" />
                                 </StackPanel>
 
                                 <!-- Running -->
                                 <StackPanel DockPanel.Dock="Top" Visibility="{Binding IsBisectRunning, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock FontWeight="SemiBold" Text="{Binding BisectProgress}" />
                                     <TextBlock Margin="0,6,0,10" Style="{StaticResource CaptionText}" Text="{Binding BisectInstruction}" />
-                                    <ui:Button Content="Spiel starten" Icon="{ui:SymbolIcon Play24}" Margin="0,0,0,10"
+                                    <ui:Button Content="Start game" Icon="{ui:SymbolIcon Play24}" Margin="0,0,0,10"
                                                Command="{Binding DataContext.Health.PlayCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                               ToolTip="Startet das Spiel (ein ausgewähltes Spielprofil wird während des Tests nicht angewendet, wenn „aktuelle Auswahl“ eingestellt ist)." />
-                                    <TextBlock Text="Tritt das Problem jetzt noch auf?" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                               ToolTip="Starts the game (a selected play profile is not applied during the test if “current selection” is set)." />
+                                    <TextBlock Text="Does the problem still occur?" FontWeight="SemiBold" Margin="0,0,0,6" />
                                     <WrapPanel>
-                                        <ui:Button Content="Ja, noch da" Icon="{ui:SymbolIcon ErrorCircle24}" Margin="0,0,6,6" Command="{Binding AnswerStillThereCommand}" />
-                                        <ui:Button Content="Nein, weg" Icon="{ui:SymbolIcon CheckmarkCircle24}" Margin="0,0,6,6" Command="{Binding AnswerGoneCommand}" />
-                                        <ui:Button Content="Abbrechen" Icon="{ui:SymbolIcon Dismiss24}" Margin="0,0,6,6" Command="{Binding StopBisectCommand}" />
+                                        <ui:Button Content="Yes, still there" Icon="{ui:SymbolIcon ErrorCircle24}" Margin="0,0,6,6" Command="{Binding AnswerStillThereCommand}" />
+                                        <ui:Button Content="No, gone" Icon="{ui:SymbolIcon CheckmarkCircle24}" Margin="0,0,6,6" Command="{Binding AnswerGoneCommand}" />
+                                        <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Margin="0,0,6,6" Command="{Binding StopBisectCommand}" />
                                     </WrapPanel>
                                 </StackPanel>
 
@@ -1995,7 +2036,7 @@
                                 <StackPanel DockPanel.Dock="Top" Visibility="{Binding IsBisectFinished, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Text="{Binding BisectProgress}" />
                                     <TextBlock Margin="0,6,0,6" Style="{StaticResource CaptionText}"
-                                               Text="Verursacher gefunden – alle anderen Mods sind wieder aktiv. Den Verursacher deaktivieren und beim Ersteller nach einem Update schauen:" />
+                                               Text="Culprit found – all other mods are enabled again. Disable the culprit and check the creator for an update:" />
                                     <ItemsControl ItemsSource="{Binding BisectResult}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -2004,8 +2045,8 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <WrapPanel Margin="0,10,0,0">
-                                        <ui:Button Content="Verursacher deaktivieren" Icon="{ui:SymbolIcon DismissCircle24}" Appearance="Primary" Margin="0,0,6,6" Command="{Binding DisableCulpritCommand}" />
-                                        <ui:Button Content="Schließen" Margin="0,0,6,6" Command="{Binding StopBisectCommand}" />
+                                        <ui:Button Content="Disable culprit" Icon="{ui:SymbolIcon DismissCircle24}" Appearance="Primary" Margin="0,0,6,6" Command="{Binding DisableCulpritCommand}" />
+                                        <ui:Button Content="Close" Margin="0,0,6,6" Command="{Binding StopBisectCommand}" />
                                     </WrapPanel>
                                 </StackPanel>
 
@@ -2027,7 +2068,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Save24" Margin="0,0,6,0" />
-                            <TextBlock Text="Spielstände" />
+                            <TextBlock Text="Saves" />
                         </StackPanel>
                     </TabItem.Header>
 
@@ -2044,12 +2085,12 @@
 
                         <DockPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,8">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <ui:Button Content="Sichern" Icon="{ui:SymbolIcon ShieldCheckmark24}" Appearance="Primary" Margin="6,0,0,0" Command="{Binding BackupSelectedCommand}"
-                                           ToolTip="Den ausgewählten Spielstand samt älteren Versionen sichern." />
-                                <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0" Command="{Binding OpenFolderCommand}" ToolTip="Spielstand im Explorer zeigen" />
+                                <ui:Button Content="Back up" Icon="{ui:SymbolIcon ShieldCheckmark24}" Appearance="Primary" Margin="6,0,0,0" Command="{Binding BackupSelectedCommand}"
+                                           ToolTip="Back up the selected save including its older versions." />
+                                <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0" Command="{Binding OpenFolderCommand}" ToolTip="Show save in Explorer" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionHeader}" Text="Spielstände" />
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="Saves" />
                                 <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Summary}" />
                             </StackPanel>
                         </DockPanel>
@@ -2078,44 +2119,44 @@
                                     <DockPanel>
                                         <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ShieldCheckmark24" Margin="0,0,8,0" VerticalAlignment="Top" />
                                         <StackPanel>
-                                            <TextBlock Text="Automatische Sicherung" FontWeight="SemiBold" />
+                                            <TextBlock Text="Automatic backup" FontWeight="SemiBold" />
                                             <TextBlock Text="{Binding AutoBackupStatus}" Style="{StaticResource CaptionText}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Expander.Header>
                                 <StackPanel>
                                     <WrapPanel>
-                                        <CheckBox Content="Vor jedem Spielstart: Spielstände" IsChecked="{Binding BackupSavesBeforePlay}" Margin="0,0,14,4" />
-                                        <CheckBox Content="und Bibliothek (Tray)" IsChecked="{Binding BackupTrayBeforePlay}" Margin="0,0,14,4"
-                                                  ToolTip="Spiegelt den Tray-Ordner: kopiert nur neue oder geänderte Dateien. Überschriebene und gelöschte Einträge bleiben 30 Tage unter „Ältere Stände“." />
+                                        <CheckBox Content="Before every game start: saves" IsChecked="{Binding BackupSavesBeforePlay}" Margin="0,0,14,4" />
+                                        <CheckBox Content="and library (Tray)" IsChecked="{Binding BackupTrayBeforePlay}" Margin="0,0,14,4"
+                                                  ToolTip="Mirrors the Tray folder: only copies new or changed files. Overwritten and deleted items stay under “Ältere Stände” (older versions) for 30 days." />
                                     </WrapPanel>
                                     <WrapPanel>
-                                        <TextBlock Text="Zusätzlich beim App-Start:" VerticalAlignment="Center" Margin="0,0,6,4" />
+                                        <TextBlock Text="Additionally at app start:" VerticalAlignment="Center" Margin="0,0,6,4" />
                                         <ComboBox Width="130" Margin="0,0,14,4" ItemsSource="{Binding IntervalOptions}" SelectedItem="{Binding Interval}" />
-                                        <TextBlock Text="Behalten pro Slot:" VerticalAlignment="Center" Margin="0,0,6,4" />
+                                        <TextBlock Text="Keep per slot:" VerticalAlignment="Center" Margin="0,0,6,4" />
                                         <ComboBox Width="70" Margin="0,0,0,4" ItemsSource="{Binding KeepOptions}" SelectedItem="{Binding KeepPerSlot}"
-                                                  ToolTip="Ältere automatische Sicherungen werden gelöscht. Von Hand angelegte Sicherungen bleiben immer." />
+                                                  ToolTip="Older automatic backups are deleted. Backups created by hand are always kept." />
                                     </WrapPanel>
-                                    <ui:Button Content="Jetzt sichern" Icon="{ui:SymbolIcon ShieldCheckmark24}" Command="{Binding BackupNowCommand}" Margin="0,4,0,0"
-                                               ToolTip="Automatische Sicherung sofort ausführen: alle Spielstände und – falls eingeschaltet – die Bibliothek." />
+                                    <ui:Button Content="Back up now" Icon="{ui:SymbolIcon ShieldCheckmark24}" Command="{Binding BackupNowCommand}" Margin="0,4,0,0"
+                                               ToolTip="Run the automatic backup now: all saves and – if enabled – the library." />
                                 </StackPanel>
                             </Expander>
 
                             <Expander Grid.Row="2" Margin="0,8,0,0">
                                 <Expander.Header>
-                                    <TextBlock><Run Text="Sicherungen (" /><Run Text="{Binding Backups.Count, Mode=OneWay}" /><Run Text=")" /></TextBlock>
+                                    <TextBlock><Run Text="Backups (" /><Run Text="{Binding Backups.Count, Mode=OneWay}" /><Run Text=")" /></TextBlock>
                                 </Expander.Header>
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
-                                        <ui:Button Content="Sicherungsordner öffnen" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenBackupFolderCommand}" Margin="0,0,6,0" />
-                                        <ui:Button Content="Bibliotheks-Spiegel öffnen" Icon="{ui:SymbolIcon Library24}" Command="{Binding OpenTrayMirrorCommand}" />
+                                        <ui:Button Content="Open backup folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenBackupFolderCommand}" Margin="0,0,6,0" />
+                                        <ui:Button Content="Open library mirror" Icon="{ui:SymbolIcon Library24}" Command="{Binding OpenTrayMirrorCommand}" />
                                     </StackPanel>
                                     <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
                                         <ItemsControl ItemsSource="{Binding Backups}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <DockPanel Margin="0,0,0,6">
-                                                        <ui:Button DockPanel.Dock="Right" Content="Wiederherstellen" Icon="{ui:SymbolIcon ArrowUndo24}"
+                                                        <ui:Button DockPanel.Dock="Right" Content="Restore" Icon="{ui:SymbolIcon ArrowUndo24}"
                                                                    Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                                                         <TextBlock VerticalAlignment="Center" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
                                                     </DockPanel>
@@ -2135,11 +2176,11 @@
                                     <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding Title}" />
                                     <TextBlock Style="{StaticResource CaptionText}" Text="{Binding ContentLabel}" />
                                     <TextBlock Style="{StaticResource HideWhenEmpty}" Text="{Binding CreatedLabel}" />
-                                    <TextBlock Margin="0,8,0,2" FontWeight="SemiBold" Text="Haushalte" />
+                                    <TextBlock Margin="0,8,0,2" FontWeight="SemiBold" Text="Households" />
                                     <TextBlock Style="{StaticResource CaptionText}" MaxHeight="58" TextTrimming="WordEllipsis"
                                                Text="{Binding Households, Converter={StaticResource JoinConverter}}" />
                                     <TextBlock Margin="0,10,0,6" FontWeight="SemiBold">
-                                        <Run Text="Verwendeter CC: " /><Run Text="{Binding CcLabel, Mode=OneWay}" />
+                                        <Run Text="Used CC: " /><Run Text="{Binding CcLabel, Mode=OneWay}" />
                                     </TextBlock>
                                 </StackPanel>
                                 <ui:ListView ItemsSource="{Binding Cc}">
@@ -2150,12 +2191,12 @@
                                                     <DataTemplate><TextBlock Text="{Binding ModName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ModName}" /></DataTemplate>
                                                 </ui:GridViewColumn.CellTemplate>
                                             </ui:GridViewColumn>
-                                            <ui:GridViewColumn Header="Datei" Width="170">
+                                            <ui:GridViewColumn Header="File" Width="170">
                                                 <ui:GridViewColumn.CellTemplate>
                                                     <DataTemplate><TextBlock Text="{Binding FileLabel}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileLabel}" /></DataTemplate>
                                                 </ui:GridViewColumn.CellTemplate>
                                             </ui:GridViewColumn>
-                                            <ui:GridViewColumn Header="Art" DisplayMemberBinding="{Binding CategoriesLabel}" Width="70" />
+                                            <ui:GridViewColumn Header="Kind" DisplayMemberBinding="{Binding CategoriesLabel}" Width="70" />
                                             <ui:GridViewColumn Header="Status" DisplayMemberBinding="{Binding StatusLabel}" Width="90" />
                                         </ui:GridView>
                                     </ui:ListView.View>
@@ -2170,7 +2211,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Storage24" Margin="0,0,6,0" />
-                            <TextBlock Text="Speicherplatz" />
+                            <TextBlock Text="Storage" />
                         </StackPanel>
                     </TabItem.Header>
                     <TabItem.Resources>
@@ -2215,48 +2256,48 @@
                         <UniformGrid Grid.Row="0" Rows="2" Margin="0,0,0,10">
                             <Border Style="{StaticResource StorageCard}" Margin="0,0,8,8">
                                 <StackPanel>
-                                    <TextBlock Text="Mods-Ordner gesamt" Style="{StaticResource CaptionText}" />
+                                    <TextBlock Text="Mods folder total" Style="{StaticResource CaptionText}" />
                                     <TextBlock Text="{Binding TotalLabel}" FontSize="16" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
-                            <Border Style="{StaticResource StorageCard}" Margin="0,0,8,8" ToolTip="Deaktivierte Mods belegen weiter Platz, werden aber nicht geladen.">
+                            <Border Style="{StaticResource StorageCard}" Margin="0,0,8,8" ToolTip="Disabled mods still take up space but are not loaded.">
                                 <StackPanel>
-                                    <TextBlock Text="davon deaktiviert" Style="{StaticResource CaptionText}" />
+                                    <TextBlock Text="of which disabled" Style="{StaticResource CaptionText}" />
                                     <TextBlock Text="{Binding DisabledLabel}" FontSize="16" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
-                            <Border Style="{StaticResource StorageCard}" Margin="0,0,0,8" ToolTip="Byte-identische Dateien an mehreren Stellen: alle Kopien bis auf eine sind überflüssig.">
+                            <Border Style="{StaticResource StorageCard}" Margin="0,0,0,8" ToolTip="Byte-identical files in several places: all copies but one are redundant.">
                                 <StackPanel>
-                                    <TextBlock Text="Doppelte Dateien" Style="{StaticResource CaptionText}" />
+                                    <TextBlock Text="Duplicate files" Style="{StaticResource CaptionText}" />
                                     <TextBlock Text="{Binding DuplicatesLabel}" FontSize="16" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
-                            <Border Style="{StaticResource StorageCard}" Margin="0,0,8,0" ToolTip="Ressourcen, die ohne Kompression im Package liegen. Komprimieren spart hier meist gut die Hälfte – verlustfrei, der Inhalt im Spiel bleibt gleich.">
+                            <Border Style="{StaticResource StorageCard}" Margin="0,0,8,0" ToolTip="Resources stored without compression. Compressing usually saves about half – losslessly, the content in the game stays the same. It saves disk space only and has a negligible effect on load time or FPS (decompression is cheap compared to the per-file scan).">
                                 <DockPanel>
-                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowMinimize24}" Content="Komprimieren …" VerticalAlignment="Center"
+                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowMinimize24}" Content="Compress …" VerticalAlignment="Center"
                                                Command="{Binding CompressAllCommand}" Margin="8,0,0,0" />
                                     <StackPanel>
-                                        <TextBlock Text="Unkomprimiert gespeichert" Style="{StaticResource CaptionText}" />
+                                        <TextBlock Text="Stored uncompressed" Style="{StaticResource CaptionText}" />
                                         <TextBlock Text="{Binding UncompressedLabel}" FontSize="16" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border Style="{StaticResource StorageCard}" Margin="0,0,8,0" ToolTip="Texturen über 2048×2048 Pixel: mehr Detail, als das Spiel bei üblichem Kameraabstand auflöst. Verkleinern erzeugt eine neue, vollständige Mip-Kette im gleichen Kompressionsformat.">
+                            <Border Style="{StaticResource StorageCard}" Margin="0,0,8,0" ToolTip="Textures larger than 2048×2048 pixels: more detail than the game resolves at a typical camera distance. Downscaling creates a new, complete mip chain in the same compression format.">
                                 <DockPanel>
-                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ResizeImage24}" Content="Verkleinern …" VerticalAlignment="Center"
+                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ResizeImage24}" Content="Downscale …" VerticalAlignment="Center"
                                                Command="{Binding DownscaleTexturesCommand}" IsEnabled="{Binding HasOversizedTextures}" Margin="8,0,0,0" />
                                     <StackPanel>
-                                        <TextBlock Text="Überdimensionierte Texturen" Style="{StaticResource CaptionText}" />
+                                        <TextBlock Text="Oversized textures" Style="{StaticResource CaptionText}" />
                                         <TextBlock Text="{Binding OversizedTexturesLabel}" FontSize="16" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border Style="{StaticResource StorageCard}" ToolTip="Katalog-Vorschaubilder über 256×256 Pixel ohne Transparenz: das Spiel zeigt sie im Katalog ohnehin nur klein an. Vorschaubilder mit Transparenz (z. B. Haar/Kleidung) bleiben unangetastet.">
+                            <Border Style="{StaticResource StorageCard}" ToolTip="Catalog thumbnails larger than 256×256 pixels without transparency: the game only shows them small in the catalog anyway. Thumbnails with transparency (e.g. hair/clothing) are left untouched.">
                                 <DockPanel>
-                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ImageEdit24}" Content="Verkleinern …" VerticalAlignment="Center"
+                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ImageEdit24}" Content="Downscale …" VerticalAlignment="Center"
                                                Command="{Binding DownscaleThumbnailsCommand}" IsEnabled="{Binding HasOversizedThumbnails}" Margin="8,0,0,0" />
                                     <StackPanel>
-                                        <TextBlock Text="Überdimensionierte Vorschaubilder" Style="{StaticResource CaptionText}" />
+                                        <TextBlock Text="Oversized thumbnails" Style="{StaticResource CaptionText}" />
                                         <TextBlock Text="{Binding OversizedThumbnailsLabel}" FontSize="16" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </DockPanel>
@@ -2277,7 +2318,7 @@
 
                             <Border Style="{StaticResource StorageCard}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Text="Nach Kategorie" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
+                                    <TextBlock DockPanel.Dock="Top" Text="By category" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                         <ItemsControl ItemsSource="{Binding ByCategory}" ItemTemplate="{StaticResource StorageBarTemplate}" />
                                     </ScrollViewer>
@@ -2285,7 +2326,7 @@
                             </Border>
                             <Border Grid.Column="2" Style="{StaticResource StorageCard}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Text="Nach Ersteller" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
+                                    <TextBlock DockPanel.Dock="Top" Text="By creator" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                         <ItemsControl ItemsSource="{Binding ByCreator}" ItemTemplate="{StaticResource StorageBarTemplate}" />
                                     </ScrollViewer>
@@ -2293,7 +2334,7 @@
                             </Border>
                             <Border Grid.Row="2" Style="{StaticResource StorageCard}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Text="Größte Mods (Doppelklick zeigt den Mod)" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
+                                    <TextBlock DockPanel.Dock="Top" Text="Largest mods (double-click shows the mod)" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
                                     <ListBox ItemsSource="{Binding Largest}" ItemTemplate="{StaticResource StorageBarTemplate}" x:Name="LargestList"
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent" BorderThickness="0"
                                              MouseDoubleClick="LargestList_MouseDoubleClick">
@@ -2309,10 +2350,10 @@
                             <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource StorageCard}">
                                 <DockPanel>
                                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                                        <ui:Button DockPanel.Dock="Right" Content="Überzählige Kopien entfernen" Icon="{ui:SymbolIcon Delete24}"
+                                        <ui:Button DockPanel.Dock="Right" Content="Remove surplus copies" Icon="{ui:SymbolIcon Delete24}"
                                                    Command="{Binding RemoveDuplicatesCommand}" IsEnabled="{Binding HasDuplicates}"
-                                                   ToolTip="Von jeder Datei bleibt genau eine Kopie (✓). Die anderen (✗) wandern in die Sicherung und lassen sich über den Verlauf zurückholen." />
-                                        <TextBlock Text="Doppelte Dateien" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" />
+                                                   ToolTip="Exactly one copy of each file is kept (✓). The others (✗) go to the backup and can be recovered from the history." />
+                                        <TextBlock Text="Duplicate files" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <Grid>
                                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -2333,7 +2374,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                         </ScrollViewer>
-                                        <TextBlock Text="Keine doppelten Dateien gefunden.">
+                                        <TextBlock Text="No duplicate files found.">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -2360,7 +2401,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="History24" Margin="0,0,6,0" />
-                            <TextBlock Text="Verlauf" />
+                            <TextBlock Text="History" />
                         </StackPanel>
                     </TabItem.Header>
 
@@ -2369,7 +2410,7 @@
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="History24" Margin="0,0,6,0" />
-                                <TextBlock Text="Aktionen" />
+                                <TextBlock Text="Actions" />
                             </StackPanel>
                         </TabItem.Header>
                     <Grid Margin="0,10,0,0">
@@ -2380,19 +2421,19 @@
 
                         <DockPanel Grid.Row="0" Margin="0,0,0,10">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                                <ui:Button Content="Rückgängig machen" Icon="{ui:SymbolIcon ArrowUndo24}" Appearance="Primary" Margin="6,0,0,0"
+                                <ui:Button Content="Undo" Icon="{ui:SymbolIcon ArrowUndo24}" Appearance="Primary" Margin="6,0,0,0"
                                            Command="{Binding UndoSelectedCommand}"
-                                           ToolTip="Die ausgewählte Aktion zurücknehmen (Strg+Z nimmt die letzte Aktion zurück)." />
-                                <ui:Button Content="Sicherung öffnen" Icon="{ui:SymbolIcon FolderOpen24}" Margin="6,0,0,0"
+                                           ToolTip="Undo the selected action (Ctrl+Z undoes the last action)." />
+                                <ui:Button Content="Open backup" Icon="{ui:SymbolIcon FolderOpen24}" Margin="6,0,0,0"
                                            Command="{Binding OpenFolderCommand}"
-                                           ToolTip="Den Sicherungsordner dieser Aktion im Explorer öffnen." />
+                                           ToolTip="Open this action's backup folder in Explorer." />
                                 <ui:Button Icon="{ui:SymbolIcon ArrowSync24}" Margin="6,0,0,0" Command="{Binding RefreshCommand}"
-                                           ToolTip="Verlauf neu laden" />
+                                           ToolTip="Reload history" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionHeader}" Text="Jede Änderung an Mods und Bibliothek wird gesichert" />
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="Every change to mods and library is backed up" />
                                 <TextBlock Style="{StaticResource CaptionText}" Margin="0,2,0,0" TextWrapping="Wrap"
-                                           Text="Aktivieren/Deaktivieren, Profile, Installationen, Aufräumen, Entfernen und Konfliktlösungen lassen sich hier einzeln zurücknehmen. Geänderte Dateien werden vorher kopiert; die letzten 100 Aktionen bleiben erhalten." />
+                                           Text="Enabling/disabling, profiles, installations, clean-ups, removals and conflict fixes can be undone here one by one. Changed files are copied first; the last 100 actions are kept." />
                             </StackPanel>
                         </DockPanel>
 
@@ -2445,7 +2486,7 @@
                                         </DataTemplate>
                                     </ui:ListView.ItemTemplate>
                                 </ui:ListView>
-                                <TextBlock Text="Noch keine Änderungen – sobald Mods aktiviert, installiert oder Konflikte gelöst werden, erscheinen die Sicherungspunkte hier.">
+                                <TextBlock Text="No changes yet – as soon as mods are enabled, installed or conflicts solved, the restore points appear here.">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -2484,8 +2525,8 @@
                                     <ui:ListView ItemsSource="{Binding Operations}">
                                         <ui:ListView.View>
                                             <ui:GridView>
-                                                <ui:GridViewColumn Header="Aktion" DisplayMemberBinding="{Binding KindLabel}" Width="100" />
-                                                <ui:GridViewColumn Header="Datei" Width="360">
+                                                <ui:GridViewColumn Header="Action" DisplayMemberBinding="{Binding KindLabel}" Width="100" />
+                                                <ui:GridViewColumn Header="File" Width="360">
                                                     <ui:GridViewColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Details}" />
@@ -2504,7 +2545,7 @@
                         <TabItem.Header>
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="DocumentSearch24" Margin="0,0,6,0" />
-                                <TextBlock Text="Was hat sich geändert?" />
+                                <TextBlock Text="What has changed?" />
                             </StackPanel>
                         </TabItem.Header>
                         <Grid Margin="0,10,0,0">
@@ -2514,10 +2555,10 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
                             <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,8"
-                                       Text="Vergleicht den Mods-Ordner mit einem früheren Stand: Er wird einmal täglich und vor jedem Start über „Spielen“ festgehalten (die letzten 30). So lässt sich z. B. nach einem Absturz sehen, was seit dem letzten funktionierenden Spielen neu dazugekommen ist." />
+                                       Text="Compares the Mods folder with an earlier state: one is recorded once a day and before every start via “Play” (the last 30). So after a crash, for example, you can see what was added since the last time the game worked." />
                             <DockPanel Grid.Row="1" Margin="0,0,0,8">
-                                <TextBlock DockPanel.Dock="Left" Text="Vergleichen mit:" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowSync24}" Margin="8,0,0,0" Command="{Binding RefreshChangesCommand}" ToolTip="Neu vergleichen" />
+                                <TextBlock DockPanel.Dock="Left" Text="Compare with:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowSync24}" Margin="8,0,0,0" Command="{Binding RefreshChangesCommand}" ToolTip="Compare again" />
                                 <ComboBox Width="360" HorizontalAlignment="Left" ItemsSource="{Binding Snapshots}" SelectedItem="{Binding SelectedSnapshot}" DisplayMemberPath="Label" />
                             </DockPanel>
                             <DockPanel Grid.Row="2">
@@ -2545,7 +2586,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Games24" Margin="0,0,6,0" />
-                            <TextBlock Text="Spiel" />
+                            <TextBlock Text="Game" />
                         </StackPanel>
                     </TabItem.Header>
                     <TabItem.Resources>
@@ -2568,12 +2609,12 @@
                             <StackPanel>
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                                        <ui:Button Content="Spielordner wählen …" Icon="{ui:SymbolIcon FolderOpen24}" Margin="6,0,0,0"
+                                        <ui:Button Content="Choose game folder …" Icon="{ui:SymbolIcon FolderOpen24}" Margin="6,0,0,0"
                                                    Command="{Binding ChooseInstallFolderCommand}"
-                                                   ToolTip="Nur nötig, wenn die Installation nicht automatisch gefunden wird (EA App, Origin, Steam)." />
-                                        <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0" Command="{Binding OpenInstallFolderCommand}" ToolTip="Spielordner öffnen" />
-                                        <ui:Button Content="Neu einlesen" Icon="{ui:SymbolIcon ArrowSync24}" Margin="6,0,0,0" Command="{Binding RebuildIndexCommand}"
-                                                   ToolTip="Den Spielindex neu aufbauen. Passiert nach Spiel-Updates und neuen Packs automatisch." />
+                                                   ToolTip="Only needed if the installation is not found automatically (EA app, Origin, Steam)." />
+                                        <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0" Command="{Binding OpenInstallFolderCommand}" ToolTip="Open game folder" />
+                                        <ui:Button Content="Rebuild" Icon="{ui:SymbolIcon ArrowSync24}" Margin="6,0,0,0" Command="{Binding RebuildIndexCommand}"
+                                                   ToolTip="Rebuild the game index. Happens automatically after game updates and new packs." />
                                     </StackPanel>
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource SectionHeader}"><Run Text="Installation: " /><Run Text="{Binding InstallLabel, Mode=OneWay}" /></TextBlock>
@@ -2620,12 +2661,12 @@
                             <Border Style="{StaticResource GameCard}">
                                 <DockPanel>
                                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                                        <CheckBox DockPanel.Dock="Right" Content="Nur mit Tuning" IsChecked="{Binding OnlyTuning}"
-                                                  ToolTip="Tuning-Overrides verändern Spielregeln – sie brechen nach Spiel-Updates am häufigsten." />
+                                        <CheckBox DockPanel.Dock="Right" Content="Only with tuning" IsChecked="{Binding OnlyTuning}"
+                                                  ToolTip="Tuning overrides change game rules – they break most often after game updates." />
                                         <TextBlock Text="{Binding ReplacementsHeader}" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     </DockPanel>
                                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6"
-                                               Text="Default Replacements ersetzen Texturen, Meshes, CAS-Teile oder Slider des Spiels. Von zwei Mods, die dasselbe ersetzen, wirkt nur einer. Tuning wird am Namen und an der ID erkannt – eine Schätzung. Doppelklick zeigt den Mod." />
+                                               Text="Default replacements replace the game's textures, meshes, CAS parts or sliders. If two mods replace the same thing, only one takes effect. Tuning is recognized by its name and ID – an estimate. Double-click shows the mod." />
                                     <Grid>
                                         <ui:ListView x:Name="ReplacementList" ItemsSource="{Binding Replacements}" MouseDoubleClick="ReplacementList_MouseDoubleClick">
                                             <ui:ListView.View>
@@ -2641,7 +2682,7 @@
                                                             </DataTemplate>
                                                         </ui:GridViewColumn.CellTemplate>
                                                     </ui:GridViewColumn>
-                                                    <ui:GridViewColumn Header="Ersetzt" Width="300">
+                                                    <ui:GridViewColumn Header="Replaces" Width="300">
                                                         <ui:GridViewColumn.CellTemplate>
                                                             <DataTemplate>
                                                                 <StackPanel>
@@ -2654,7 +2695,7 @@
                                                 </ui:GridView>
                                             </ui:ListView.View>
                                         </ui:ListView>
-                                        <TextBlock Text="Keine Mods, die Spielinhalte ersetzen.">
+                                        <TextBlock Text="No mods that replace game content.">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -2679,7 +2720,7 @@
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Top" Text="{Binding MissingHeader}" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" />
                                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6"
-                                               Text="Recolors verweisen auf das Mesh eines anderen Erstellers. Fehlt es, ist der CC im Spiel unsichtbar oder taucht gar nicht auf. Das Mesh muss separat heruntergeladen werden." />
+                                               Text="Recolors refer to another creator's mesh. If it is missing, the CC is invisible in the game or does not show up at all. The mesh has to be downloaded separately." />
                                     <Grid>
                                         <ui:ListView x:Name="MissingMeshList" ItemsSource="{Binding MissingMeshes}" MouseDoubleClick="MissingMeshList_MouseDoubleClick"
                                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -2688,7 +2729,7 @@
                                                     <DockPanel Margin="0,4">
                                                         <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Search24}" Margin="6,0,0,0" VerticalAlignment="Center"
                                                                    Command="{Binding DataContext.SearchMeshCommand, ElementName=GameRoot}" CommandParameter="{Binding}"
-                                                                   ToolTip="Im Web nach dem Mesh suchen" />
+                                                                   ToolTip="Search the web for the mesh" />
                                                         <StackPanel>
                                                             <TextBlock Text="{Binding ModName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding ModName}" />
                                                             <TextBlock Text="{Binding FileLabel}" Style="{StaticResource HideWhenEmpty}" TextTrimming="CharacterEllipsis" />
@@ -2699,7 +2740,7 @@
                                                 </DataTemplate>
                                             </ui:ListView.ItemTemplate>
                                         </ui:ListView>
-                                        <TextBlock Text="Alle Recolors haben ihr Mesh.">
+                                        <TextBlock Text="All recolors have their mesh.">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -2730,7 +2771,7 @@
                             <Grid Margin="0,0,6,0">
                                 <ui:SymbolIcon Symbol="ArrowDownload24" />
                                 <Border Style="{StaticResource TabBadge}" Visibility="{Binding UpdateCount, Converter={StaticResource CountToVisibility}}"
-                                        ToolTip="{Binding UpdateCount, StringFormat='{}{0} Update(s) verfügbar'}">
+                                        ToolTip="{Binding UpdateCount, StringFormat='{}{0} update(s) available'}">
                                     <TextBlock Text="{Binding UpdateCount}" Style="{StaticResource TabBadgeText}" />
                                 </Border>
                             </Grid>
@@ -2750,17 +2791,17 @@
                             <StackPanel>
                                 <TextBlock Text="CurseForge" Style="{StaticResource SectionHeader}" />
                                 <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8"
-                                           Text="Erkennt installierte Mods von CurseForge an ihrem Datei-Fingerabdruck und zeigt neuere Versionen an, und lässt neue Mods direkt aus dem Katalog suchen und installieren. Beides braucht einen eigenen, kostenlosen API-Schlüssel von CurseForge – er wird verschlüsselt für dein Windows-Konto gespeichert und nur an api.curseforge.com gesendet." />
+                                           Text="Recognizes installed mods from CurseForge by their file fingerprint and shows newer versions, and lets you search and install new mods straight from the catalog. Both need your own free API key from CurseForge – it is stored encrypted for your Windows account and only sent to api.curseforge.com." />
                                 <DockPanel Visibility="{Binding HasApiKey, Converter={StaticResource InverseBoolToVisibility}}">
-                                    <ui:Button DockPanel.Dock="Right" Content="Schlüssel beantragen" Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0"
+                                    <ui:Button DockPanel.Dock="Right" Content="Get a key" Icon="{ui:SymbolIcon Open24}" Margin="6,0,0,0"
                                                Command="{Binding OpenApiKeyPageCommand}" ToolTip="{Binding ApiKeyUrl}" />
-                                    <ui:Button DockPanel.Dock="Right" Content="Speichern" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Margin="6,0,0,0"
+                                    <ui:Button DockPanel.Dock="Right" Content="Save" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Margin="6,0,0,0"
                                                Command="{Binding SaveApiKeyCommand}" />
-                                    <ui:TextBox Text="{Binding ApiKeyInput, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="CurseForge-API-Schlüssel einfügen …" Icon="{ui:SymbolIcon Key24}" />
+                                    <ui:TextBox Text="{Binding ApiKeyInput, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Paste your CurseForge API key …" Icon="{ui:SymbolIcon Key24}" />
                                 </DockPanel>
                                 <DockPanel Visibility="{Binding HasApiKey, Converter={StaticResource BoolToVisibility}}">
-                                    <ui:Button DockPanel.Dock="Right" Content="Schlüssel entfernen" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveApiKeyCommand}" />
-                                    <TextBlock Text="Schlüssel gespeichert." Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                    <ui:Button DockPanel.Dock="Right" Content="Remove key" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveApiKeyCommand}" />
+                                    <TextBlock Text="Key saved." Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </StackPanel>
                         </Border>
@@ -2778,16 +2819,16 @@
                                     </Grid.RowDefinitions>
 
                                     <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                                        <ui:Button DockPanel.Dock="Right" Content="Abbrechen" Margin="6,0,0,0" Command="{Binding CancelCommand}"
+                                        <ui:Button DockPanel.Dock="Right" Content="Cancel" Margin="6,0,0,0" Command="{Binding CancelCommand}"
                                                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-                                        <ui:Button DockPanel.Dock="Right" Content="Nach Updates suchen" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Primary"
+                                        <ui:Button DockPanel.Dock="Right" Content="Check for updates" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Primary"
                                                    Command="{Binding CheckCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
-                                        <ui:Button DockPanel.Dock="Right" Content="Modpack installieren …" Icon="{ui:SymbolIcon ArrowDownload24}" Margin="0,0,6,0"
+                                        <ui:Button DockPanel.Dock="Right" Content="Install modpack …" Icon="{ui:SymbolIcon ArrowDownload24}" Margin="0,0,6,0"
                                                    Command="{Binding ImportModpackCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
-                                                   ToolTip="Installiert jeden Mod (und seine Abhängigkeiten) aus einer von einem Modpack-Ersteller geteilten Datei, über CurseForge-Referenzen statt der Dateien selbst." />
-                                        <ui:Button DockPanel.Dock="Right" Content="Modpack exportieren …" Icon="{ui:SymbolIcon ArrowExportUp24}" Margin="0,0,6,0"
+                                                   ToolTip="Installs every mod (and its dependencies) from a file shared by a modpack creator, via CurseForge references instead of the files themselves." />
+                                        <ui:Button DockPanel.Dock="Right" Content="Export modpack …" Icon="{ui:SymbolIcon ArrowExportUp24}" Margin="0,0,6,0"
                                                    Command="{Binding ExportModpackCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
-                                                   ToolTip="Speichert die zuletzt erkannten CurseForge-Mods als Liste von Projekt-/Datei-Referenzen – zum Teilen in Discord/Foren, nicht die Dateien selbst." />
+                                                   ToolTip="Saves the most recently detected CurseForge mods as a list of project/file references – for sharing on Discord/forums, not the files themselves." />
                                         <ui:ProgressRing DockPanel.Dock="Right" IsIndeterminate="True" Width="16" Height="16" Margin="12,0,8,0"
                                                          Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                                         <TextBlock Text="{Binding BusyText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
@@ -2795,14 +2836,14 @@
                                     </DockPanel>
 
                                     <DockPanel Grid.Row="1" Margin="0,0,0,6">
-                                        <CheckBox DockPanel.Dock="Right" Content="Nur Mods mit Update" IsChecked="{Binding OnlyUpdates}" />
+                                        <CheckBox DockPanel.Dock="Right" Content="Only mods with an update" IsChecked="{Binding OnlyUpdates}" />
                                         <TextBlock Text="{Binding Summary}" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     </DockPanel>
 
                                     <ui:ListView Grid.Row="2" x:Name="UpdateList" ItemsSource="{Binding Mods}" MouseDoubleClick="UpdateList_MouseDoubleClick">
                                         <ui:ListView.View>
                                             <ui:GridView>
-                                                <ui:GridViewColumn Header="CurseForge-Projekt" Width="220">
+                                                <ui:GridViewColumn Header="CurseForge project" Width="220">
                                                     <ui:GridViewColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <StackPanel>
@@ -2812,18 +2853,18 @@
                                                         </DataTemplate>
                                                     </ui:GridViewColumn.CellTemplate>
                                                 </ui:GridViewColumn>
-                                                <ui:GridViewColumn Header="Im Mods-Ordner" Width="180" DisplayMemberBinding="{Binding LocalLabel}" />
-                                                <ui:GridViewColumn Header="Installiert" Width="180" DisplayMemberBinding="{Binding InstalledLabel}" />
-                                                <ui:GridViewColumn Header="Neueste" Width="180" DisplayMemberBinding="{Binding LatestLabel}" />
+                                                <ui:GridViewColumn Header="In the Mods folder" Width="180" DisplayMemberBinding="{Binding LocalLabel}" />
+                                                <ui:GridViewColumn Header="Installed" Width="180" DisplayMemberBinding="{Binding InstalledLabel}" />
+                                                <ui:GridViewColumn Header="Latest" Width="180" DisplayMemberBinding="{Binding LatestLabel}" />
                                                 <ui:GridViewColumn Header="Status" Width="230">
                                                     <ui:GridViewColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="{Binding StatusLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                                <ui:Button Content="Aktualisieren" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Padding="8,2"
+                                                                <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Padding="8,2"
                                                                            Command="{Binding DataContext.UpdateModCommand, ElementName=UpdatesRoot}" CommandParameter="{Binding}"
                                                                            Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVisibility}}" />
-                                                                <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="4,0,0,0" Padding="6,2" ToolTip="CurseForge-Seite öffnen"
+                                                                <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="4,0,0,0" Padding="6,2" ToolTip="Open CurseForge page"
                                                                            Command="{Binding DataContext.OpenPageCommand, ElementName=UpdatesRoot}" CommandParameter="{Binding}" />
                                                             </StackPanel>
                                                         </DataTemplate>
@@ -2834,12 +2875,12 @@
                                     </ui:ListView>
 
                                     <TextBlock Grid.Row="3" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                               Text="Mods von Patreon, Tumblr oder eigenen Seiten lassen sich nicht automatisch prüfen. Trage ihren Download-Link in den Notizen ein (Tab „Mods“ → Details) – dann findest du die Quelle jederzeit wieder. Nach Spiel-Updates warnt die Übersicht vor veralteten Skript- und Tuning-Mods." />
+                                               Text="Mods from Patreon, Tumblr or personal sites cannot be checked automatically. Add their download link to the notes (“Mods” tab → Details) – then you can always find the source again. After game updates the overview warns about outdated script and tuning mods." />
                                 </Grid>
                             </TabItem>
 
                             <!-- Browse: search the Sims 4 catalog and install -->
-                            <TabItem Header="Durchsuchen" DataContext="{Binding DataContext.Browse, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <TabItem Header="Browse" DataContext="{Binding DataContext.Browse, RelativeSource={RelativeSource AncestorType=Window}}">
                                 <Grid Margin="4,10,4,4" x:Name="BrowseRoot">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -2849,12 +2890,12 @@
                                     </Grid.RowDefinitions>
 
                                     <WrapPanel Grid.Row="0" Margin="0,0,0,8">
-                                        <ui:TextBox Width="260" Margin="0,0,8,6" PlaceholderText="Mod suchen …" Icon="{ui:SymbolIcon Search24}"
+                                        <ui:TextBox Width="260" Margin="0,0,8,6" PlaceholderText="Search for a mod …" Icon="{ui:SymbolIcon Search24}"
                                                     ClearButtonEnabled="True" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=400}" />
                                         <ComboBox Width="190" Margin="0,0,8,6" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}"
-                                                  DisplayMemberPath="Label" ToolTip="Kategorie" />
+                                                  DisplayMemberPath="Label" ToolTip="Category" />
                                         <ComboBox Width="170" Margin="0,0,8,6" ItemsSource="{Binding SortChoices}" SelectedItem="{Binding SelectedSort}"
-                                                  DisplayMemberPath="Label" ToolTip="Sortierung" />
+                                                  DisplayMemberPath="Label" ToolTip="Sort" />
                                         <ui:ProgressRing IsIndeterminate="True" Width="16" Height="16" Margin="4,0,8,6"
                                                          Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                                         <TextBlock Text="{Binding BusyText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,0,6"
@@ -2900,16 +2941,16 @@
                                                             <TextBlock Text="{Binding CategoryLabel}" FontSize="10" Style="{StaticResource HideWhenEmpty}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
-                                                            <ui:Button Content="Installieren" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Padding="8,2"
+                                                            <ui:Button Content="Install" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Padding="8,2"
                                                                        Command="{Binding DataContext.InstallCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
-                                                            <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="4,0,0,0" Padding="6,2" ToolTip="CurseForge-Seite öffnen"
+                                                            <ui:Button Icon="{ui:SymbolIcon Open24}" Margin="4,0,0,0" Padding="6,2" ToolTip="Open CurseForge page"
                                                                        Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
                                                         </StackPanel>
                                                     </Grid>
                                                 </DataTemplate>
                                             </ListBox.ItemTemplate>
                                         </ListBox>
-                                        <TextBlock Text="Keine Treffer – Suchbegriff oder Kategorie ändern.">
+                                        <TextBlock Text="No results – change the search term or category.">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -2923,7 +2964,7 @@
                                         </TextBlock>
                                     </Grid>
 
-                                    <ui:Button Grid.Row="3" Content="Mehr laden" HorizontalAlignment="Center" Margin="0,10,0,0"
+                                    <ui:Button Grid.Row="3" Content="Load more" HorizontalAlignment="Center" Margin="0,10,0,0"
                                                Command="{Binding LoadMoreCommand}" Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}"
                                                IsEnabled="{Binding IsLoadingMore, Converter={StaticResource InverseBool}}" />
                                 </Grid>
@@ -3004,8 +3045,8 @@
                     Background="{DynamicResource ApplicationBackgroundBrush}">
                 <StackPanel HorizontalAlignment="Center">
                     <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,10" />
-                    <TextBlock Text="Zum Installieren loslassen" FontWeight="SemiBold" FontSize="16" HorizontalAlignment="Center" />
-                    <TextBlock Text="Archive (.zip, .rar, .7z), Package-/Skript-Dateien oder Ordner" Opacity="0.7"
+                    <TextBlock Text="Drop to install" FontWeight="SemiBold" FontSize="16" HorizontalAlignment="Center" />
+                    <TextBlock Text="Archives (.zip, .rar, .7z), package/script files or folders" Opacity="0.7"
                                HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>

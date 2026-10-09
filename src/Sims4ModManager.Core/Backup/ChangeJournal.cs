@@ -89,9 +89,9 @@ public sealed class ChangeJournal
     {
         string dir = Path.Combine(RootDirectory, id);
         var set = JsonFile.TryRead<ChangeSet>(Path.Combine(dir, ManifestName))
-                  ?? throw new InvalidOperationException(L.F("Sicherungspunkt {0} nicht gefunden.", id));
+                  ?? throw new InvalidOperationException(L.F("Backup point {0} not found.", id));
         if (set.IsUndone)
-            return new UndoResult(0, new[] { L.T("Dieser Sicherungspunkt wurde bereits rückgängig gemacht.") });
+            return new UndoResult(0, new[] { L.T("This restore point has already been undone.") });
 
         var errors = new List<string>();
         int restored = 0;
@@ -114,8 +114,12 @@ public sealed class ChangeJournal
             }
         }
 
-        set.UndoneUtc = DateTime.UtcNow;
-        JsonFile.WriteAtomic(Path.Combine(dir, ManifestName), set);
+        // Only a fully successful undo marks the set as undone; otherwise the rest can be retried.
+        if (errors.Count == 0)
+        {
+            set.UndoneUtc = DateTime.UtcNow;
+            JsonFile.WriteAtomic(Path.Combine(dir, ManifestName), set);
+        }
         return new UndoResult(restored, errors);
     }
 
@@ -125,9 +129,9 @@ public sealed class ChangeJournal
         {
             case ChangeKind.Moved:
                 if (!File.Exists(op.Path))
-                    return L.F("{0}: Datei existiert nicht mehr an {1}.", Path.GetFileName(op.Path), op.Path);
+                    return L.F("{0}: file no longer exists at {1}.", Path.GetFileName(op.Path), op.Path);
                 if (File.Exists(op.OriginalPath))
-                    return L.F("{0}: Am ursprünglichen Ort liegt bereits eine Datei.", Path.GetFileName(op.OriginalPath));
+                    return L.F("{0}: there is already a file at the original location.", Path.GetFileName(op.OriginalPath));
                 Directory.CreateDirectory(Path.GetDirectoryName(op.OriginalPath!)!);
                 File.Move(op.Path, op.OriginalPath!);
                 return null;
@@ -136,7 +140,7 @@ public sealed class ChangeJournal
             {
                 string backup = Path.Combine(setDir, op.BackupFile!);
                 if (!File.Exists(backup))
-                    return L.F("{0}: Sicherungskopie fehlt.", Path.GetFileName(op.Path));
+                    return L.F("{0}: backup copy missing.", Path.GetFileName(op.Path));
                 if (File.Exists(op.Path))
                     File.Copy(op.Path, Path.Combine(setDir, $"undo-{n}_{Path.GetFileName(op.Path)}"), overwrite: true);
                 Directory.CreateDirectory(Path.GetDirectoryName(op.Path)!);
@@ -162,9 +166,9 @@ public sealed class ChangeJournal
             {
                 string backup = Path.Combine(setDir, op.BackupFile!);
                 if (!File.Exists(backup))
-                    return L.F("{0}: Sicherungskopie fehlt.", Path.GetFileName(op.OriginalPath));
+                    return L.F("{0}: backup copy missing.", Path.GetFileName(op.OriginalPath));
                 if (File.Exists(op.OriginalPath))
-                    return L.F("{0}: Am ursprünglichen Ort liegt bereits eine Datei.", Path.GetFileName(op.OriginalPath));
+                    return L.F("{0}: there is already a file at the original location.", Path.GetFileName(op.OriginalPath));
                 Directory.CreateDirectory(Path.GetDirectoryName(op.OriginalPath!)!);
                 File.Move(backup, op.OriginalPath!);
                 return null;
@@ -207,7 +211,9 @@ public sealed class ChangeJournal
 /// </summary>
 public sealed class ChangeRecorder : IDisposable
 {
-    private const int SaveEvery = 50; // bulk actions (e.g. disabling 2000 mods) shouldn't flush the manifest per file
+    // Moves are batched (bulk actions like disabling 2000 mods shouldn't flush the manifest per file), but small
+    // enough that a crash loses at most a handful of moves; Delete/Replace/Copy/Create are saved immediately.
+    private const int SaveEvery = 10;
 
     private readonly ChangeJournal _journal;
     private readonly ChangeSet _set;
@@ -230,26 +236,57 @@ public sealed class ChangeRecorder : IDisposable
     public void Move(string from, string to)
     {
         CreateDirectory(Path.GetDirectoryName(to)!);
+        long length = new FileInfo(from).Length;
         File.Move(from, to);
+        AfterFileOperation?.Invoke(from, to);
+        // Verify-after-write: a move that did not really happen is never journaled (and a damaged target is moved back).
+        string? error = FileOperationVerifier.CheckMoved(from, to, length);
+        if (error is not null)
+        {
+            TryRestoreMove(to, from);
+            throw new FileVerificationException(error);
+        }
         Record(new ChangeOperation(ChangeKind.Moved, to, OriginalPath: from));
     }
 
-    /// <summary>Replaces a file's content: the original is backed up, then <paramref name="writeTo"/> writes the new content to a temp path that atomically replaces the file.</summary>
-    public void Replace(string path, Action<string> writeTo)
+    /// <summary>
+    /// Test seam: runs right after a file operation touched the disk and before it is verified.
+    /// Arguments are (source, target) for moves and (temp, target) for writes.
+    /// </summary>
+    internal Action<string, string>? AfterFileOperation { get; set; }
+
+    /// <summary>
+    /// Replaces a file's content: the original is backed up, then <paramref name="writeTo"/> writes the new content to a temp path that atomically replaces the file.
+    /// The written content is verified (a .package is re-opened and its index re-read) before and after it replaces the original; on failure the original stays/is restored.
+    /// </summary>
+    public void Replace(string path, Action<string> writeTo) => ReplaceCore(path, writeTo, null);
+
+    private void ReplaceCore(string path, Action<string> writeTo, long? expectedLength)
     {
         string backupName = BackupCopy(path);
         string temp = path + ".s4mm-tmp";
+        bool parse = expectedLength is null && FileOperationVerifier.IsPackage(path);
         try
         {
             writeTo(temp);
+            AfterFileOperation?.Invoke(temp, path);
+            FileOperationVerifier.ThrowIfFailed(FileOperationVerifier.CheckWritten(temp, expectedLength, parse, Path.GetFileName(path)));
+            long length = new FileInfo(temp).Length;
             File.Move(temp, path, overwrite: true);
+            string? error = FileOperationVerifier.CheckWritten(path, length);
+            if (error is not null)
+            {
+                try { File.Copy(Path.Combine(_dir, backupName), path, overwrite: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the backup copy stays in the change set */ }
+                throw new FileVerificationException(error);
+            }
         }
         finally
         {
             if (File.Exists(temp))
                 File.Delete(temp);
         }
-        Record(new ChangeOperation(ChangeKind.Modified, path, BackupFile: backupName));
+        Record(new ChangeOperation(ChangeKind.Modified, path, BackupFile: backupName), immediate: true);
     }
 
     /// <summary>Copies <paramref name="source"/> to <paramref name="target"/>; an existing target is backed up first.</summary>
@@ -258,34 +295,50 @@ public sealed class ChangeRecorder : IDisposable
         CreateDirectory(Path.GetDirectoryName(target)!);
         if (File.Exists(target))
         {
-            Replace(target, temp => File.Copy(source, temp, overwrite: true));
+            ReplaceCore(target, temp => File.Copy(source, temp, overwrite: true), new FileInfo(source).Length);
             return;
         }
 
         string temp = target + ".s4mm-tmp";
-        File.Copy(source, temp, overwrite: true);
-        File.Move(temp, target);
-        Record(new ChangeOperation(ChangeKind.Created, target));
-    }
-
-    /// <summary>Creates a new file: <paramref name="writeTo"/> writes it to a temp path that is then moved into place. Undo removes it.</summary>
-    public void Create(string target, Action<string> writeTo)
-    {
-        if (File.Exists(target))
-            throw new IOException(L.F("{0} existiert bereits.", Path.GetFileName(target)));
-        CreateDirectory(Path.GetDirectoryName(target)!);
-        string temp = target + ".s4mm-tmp";
         try
         {
-            writeTo(temp);
+            File.Copy(source, temp, overwrite: true);
+            long length = new FileInfo(source).Length;
+            AfterFileOperation?.Invoke(temp, target);
+            FileOperationVerifier.ThrowIfFailed(FileOperationVerifier.CheckWritten(temp, length, false, Path.GetFileName(target)));
             File.Move(temp, target);
+            VerifyOrRemove(FileOperationVerifier.CheckWritten(target, length), target);
         }
         finally
         {
             if (File.Exists(temp))
                 File.Delete(temp);
         }
-        Record(new ChangeOperation(ChangeKind.Created, target));
+        Record(new ChangeOperation(ChangeKind.Created, target), immediate: true);
+    }
+
+    /// <summary>Creates a new file: <paramref name="writeTo"/> writes it to a temp path that is then moved into place. Undo removes it.</summary>
+    public void Create(string target, Action<string> writeTo)
+    {
+        if (File.Exists(target))
+            throw new IOException(L.F("{0} already exists.", Path.GetFileName(target)));
+        CreateDirectory(Path.GetDirectoryName(target)!);
+        string temp = target + ".s4mm-tmp";
+        try
+        {
+            writeTo(temp);
+            AfterFileOperation?.Invoke(temp, target);
+            FileOperationVerifier.ThrowIfFailed(FileOperationVerifier.CheckWritten(temp, null, FileOperationVerifier.IsPackage(target), Path.GetFileName(target)));
+            long length = new FileInfo(temp).Length;
+            File.Move(temp, target);
+            VerifyOrRemove(FileOperationVerifier.CheckWritten(target, length), target);
+        }
+        finally
+        {
+            if (File.Exists(temp))
+                File.Delete(temp);
+        }
+        Record(new ChangeOperation(ChangeKind.Created, target), immediate: true);
     }
 
     /// <summary>Creates a folder (and missing parents), recording each new one so undo can remove them again.</summary>
@@ -315,25 +368,92 @@ public sealed class ChangeRecorder : IDisposable
     {
         string name = NextBackupName(path);
         System.IO.Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(_dir, name))!);
-        File.Move(path, Path.Combine(_dir, name));
-        Record(new ChangeOperation(ChangeKind.Deleted, path, OriginalPath: path, BackupFile: name));
+        string backup = Path.Combine(_dir, name);
+        long length = new FileInfo(path).Length;
+        File.Move(path, backup);
+        AfterFileOperation?.Invoke(path, backup);
+        string? error = FileOperationVerifier.CheckRemoved(path) ?? FileOperationVerifier.CheckWritten(backup, length);
+        if (error is not null)
+        {
+            TryRestoreMove(backup, path);
+            throw new FileVerificationException(error);
+        }
+        Record(new ChangeOperation(ChangeKind.Deleted, path, OriginalPath: path, BackupFile: name), immediate: true);
+    }
+
+    /// <summary>
+    /// Reverts the file moves recorded after the first <paramref name="operationCount"/> operations
+    /// (best effort, newest first) and drops them from the change set. Used when a multi-file move
+    /// fails half way, so a mod is never left split across two folders. Folders created meanwhile stay recorded.
+    /// </summary>
+    public void RollbackMoves(int operationCount)
+    {
+        bool changed = false;
+        for (int i = _set.Operations.Count - 1; i >= operationCount && i >= 0; i--)
+        {
+            var op = _set.Operations[i];
+            if (op.Kind != ChangeKind.Moved || op.OriginalPath is null)
+                continue;
+            try
+            {
+                System.IO.Directory.CreateDirectory(Path.GetDirectoryName(op.OriginalPath)!);
+                File.Move(op.Path, op.OriginalPath);
+                _set.Operations.RemoveAt(i);
+                changed = true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Stays recorded, so undo can still move it back later.
+            }
+        }
+        if (changed)
+        {
+            ChangeJournal.Save(_dir, _set);
+            _unsaved = 0;
+        }
+    }
+
+    /// <summary>Best effort: moves a file that a failed verification left at <paramref name="current"/> back to <paramref name="original"/>.</summary>
+    private static void TryRestoreMove(string current, string original)
+    {
+        try
+        {
+            if (File.Exists(current) && !File.Exists(original))
+                File.Move(current, original);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Nothing more we can do; the file stays where it is and the error is reported.
+        }
+    }
+
+    /// <summary>A newly created file that fails verification is removed again (and never journaled).</summary>
+    private static void VerifyOrRemove(string? error, string target)
+    {
+        if (error is null)
+            return;
+        try { if (File.Exists(target)) File.Delete(target); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* reported below */ }
+        throw new FileVerificationException(error);
     }
 
     private string BackupCopy(string path)
     {
         string name = NextBackupName(path);
-        System.IO.Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(_dir, name))!);
-        File.Copy(path, Path.Combine(_dir, name));
+        string backup = Path.Combine(_dir, name);
+        System.IO.Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
+        File.Copy(path, backup);
+        FileOperationVerifier.ThrowIfFailed(FileOperationVerifier.CheckWritten(backup, new FileInfo(path).Length));
         return name;
     }
 
     private string NextBackupName(string path) =>
         Path.Combine("files", $"{_set.Operations.Count + 1:D5}", Path.GetFileName(path)); // original name kept: a backup folder can be re-installed like a download
 
-    private void Record(ChangeOperation op)
+    private void Record(ChangeOperation op, bool immediate = false)
     {
         _set.Operations.Add(op);
-        if (_set.Operations.Count == 1 || ++_unsaved >= SaveEvery)
+        if (immediate || _set.Operations.Count == 1 || ++_unsaved >= SaveEvery)
         {
             ChangeJournal.Save(_dir, _set);
             _unsaved = 0;

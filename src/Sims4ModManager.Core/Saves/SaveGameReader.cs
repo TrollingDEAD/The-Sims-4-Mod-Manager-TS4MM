@@ -69,7 +69,7 @@ public static class SaveGameReader
             byte[] data = ReadResource(stream, dataResource.Value);
             return ParseSaveGameData(data, baseInfo);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or EndOfStreamException)
         {
             return Unreadable(baseInfo);
         }
@@ -158,7 +158,7 @@ public static class SaveGameReader
         {
             byte[]? data;
             try { data = ReadResource(stream, resource); }
-            catch (InvalidDataException) { data = null; }
+            catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException) { data = null; }
             if (data is not null)
                 yield return data;
         }

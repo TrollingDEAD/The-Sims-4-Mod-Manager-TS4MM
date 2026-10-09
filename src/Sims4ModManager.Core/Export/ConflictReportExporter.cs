@@ -28,7 +28,7 @@ public static class ConflictReportExporter
     {
         var sb = new StringBuilder();
         sb.AppendLine(L.T("Sims 4 – Konfliktbericht"));
-        sb.AppendLine(L.F("Erstellt: {0}", DateTime.Now.ToString("g", L.Culture)));
+        sb.AppendLine(L.F("Created: {0}", DateTime.Now.ToString("g", L.Culture)));
         sb.AppendLine(L.F("{0} Konfliktgruppe(n), {1} betroffene Ressource(n).", report.Groups.Count, report.TotalItemCount));
         sb.AppendLine();
 
@@ -36,7 +36,7 @@ public static class ConflictReportExporter
         {
             sb.AppendLine(string.Join(" ↔ ", group.Mods.Select(m => m.DisplayName)) + " " +
                           L.F("({0} Konflikt(e))", group.Items.Count));
-            sb.AppendLine("  " + L.F("Schwere: {0}", SeverityLabel(group.Severity)));
+            sb.AppendLine("  " + L.F("Severity: {0}", SeverityLabel(group.Severity)));
             foreach (var item in group.Items)
                 sb.AppendLine("  " + L.F("- {0}: {1} ({2})", item.TypeName, item.Label, string.Join(", ", item.Sources.Select(ConflictResolver.Label))));
             if (Recommendation(group, proposals) is { } recommendation)
@@ -66,9 +66,9 @@ public static class ConflictReportExporter
 
     private static string SeverityLabel(ConflictSeverity severity) => severity switch
     {
-        ConflictSeverity.High => L.T("Hoch"),
-        ConflictSeverity.Medium => L.T("Mittel"),
-        _ => L.T("Niedrig")
+        ConflictSeverity.High => L.T("High"),
+        ConflictSeverity.Medium => L.T("Medium"),
+        _ => L.T("Low")
     };
 
     private static string Csv(string value) =>

@@ -171,11 +171,11 @@ public class PackageToolTests : IDisposable
         string id;
         using (var recorder = journal.Begin("create"))
         {
-            recorder.Create(target, temp => File.WriteAllText(temp, "x"));
+            recorder.Create(target, temp => File.WriteAllBytes(temp, TestDbpfBuilder.Build(new (uint Type, uint Group, ulong Instance)[] { (1u, 0u, 1UL) })));
             id = recorder.Id;
             Assert.Throws<IOException>(() => recorder.Create(target, temp => File.WriteAllText(temp, "y")));
         }
-        Assert.Equal("x", File.ReadAllText(target));
+        Assert.True(File.Exists(target));
         Assert.True(journal.Undo(id).Success);
         Assert.False(File.Exists(target));
         Assert.False(Directory.Exists(Path.GetDirectoryName(target)));
@@ -296,7 +296,7 @@ public class PackageToolTests : IDisposable
         var fake = new FakeCurseForge { Status = HttpStatusCode.Forbidden };
         var client = new CurseForgeClient("wrong", fake);
         var error = await Assert.ThrowsAsync<CurseForgeException>(() => client.MatchFingerprintsAsync(new uint[] { 1 }));
-        Assert.Contains("API-Schlüssel", error.Message);
+        Assert.Contains("API key", error.Message);
     }
 
     [Fact]

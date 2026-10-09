@@ -58,7 +58,7 @@ public sealed class TrayItem
     public DateTime LastWriteUtc => Files.Count == 0 ? DateTime.MinValue : Files.Max(File.GetLastWriteTimeUtc);
 
     public string DisplayName =>
-        !string.IsNullOrWhiteSpace(Metadata?.Name) ? Metadata!.Name : L.F("(ohne Namen) 0x{0:x16}", Id);
+        !string.IsNullOrWhiteSpace(Metadata?.Name) ? Metadata!.Name : L.F("(unnamed) 0x{0:x16}", Id);
 
     private static long SafeLength(string path)
     {

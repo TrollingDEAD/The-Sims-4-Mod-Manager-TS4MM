@@ -59,8 +59,8 @@ public sealed class ResolutionProposal
                           && Kind is not (ResolutionKind.ScriptOverlap or ResolutionKind.Override);
 
     public string ActionLabel => Action == ResolutionAction.DisableFile
-        ? L.F("{0} deaktivieren", ConflictResolver.Label(Change))
-        : L.F("{0} Ressource(n) aus {1} entfernen", Keys.Count, ConflictResolver.Label(Change));
+        ? L.F("Disable {0}", ConflictResolver.Label(Change))
+        : L.F("Remove {0} resource(s) from {1}", Keys.Count, ConflictResolver.Label(Change));
 }
 
 public sealed record ResolutionResult(bool Success, string Message);
@@ -105,13 +105,29 @@ public static class ConflictResolver
         foreach (var item in items)
         {
             var sources = item.Sources.DistinctBy(s => s.File.AbsolutePath, StringComparer.OrdinalIgnoreCase).ToList();
+            // Only cross-mod combinations (same mod is not a conflict): per mod, the ascending indices of the
+            // sources of all OTHER mods, so same-mod pairs are never visited. Visiting order equals the plain i<j loop.
+            var byMod = new Dictionary<ModEntry, List<int>>(ReferenceEqualityComparer.Instance);
             for (int i = 0; i < sources.Count; i++)
             {
-                for (int j = i + 1; j < sources.Count; j++)
-                {
-                    if (ReferenceEquals(sources[i].Mod, sources[j].Mod))
-                        continue; // same mod: not a conflict
+                if (!byMod.TryGetValue(sources[i].Mod, out var own))
+                    byMod[sources[i].Mod] = own = new List<int>();
+                own.Add(i);
+            }
+            if (byMod.Count < 2)
+                continue;
+            var otherMods = new Dictionary<ModEntry, List<int>>(ReferenceEqualityComparer.Instance);
+            foreach (var mod in byMod.Keys)
+                otherMods[mod] = Enumerable.Range(0, sources.Count).Where(x => !ReferenceEquals(sources[x].Mod, mod)).ToList();
 
+            for (int i = 0; i < sources.Count; i++)
+            {
+                var candidates = otherMods[sources[i].Mod];
+                int start = candidates.BinarySearch(i);
+                start = start < 0 ? ~start : start + 1;
+                for (int c = start; c < candidates.Count; c++)
+                {
+                    int j = candidates[c];
                     var (a, b) = string.CompareOrdinal(sources[i].File.AbsolutePath, sources[j].File.AbsolutePath) < 0
                         ? (sources[i], sources[j]) : (sources[j], sources[i]);
                     var id = (a.File.AbsolutePath, b.File.AbsolutePath);
@@ -130,9 +146,10 @@ public static class ConflictResolver
         // Related files (duplicates, versions, merged sets, ...) are always paired correctly.
         var proposals = new List<ResolutionProposal>();
         var relatedPairs = new HashSet<PairInfo>();
+        var keySets = new Dictionary<string, HashSet<ResourceKey>>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in pairs.Values)
         {
-            var related = ProposeForRelatedPair(pair).ToList();
+            var related = ProposeForRelatedPair(pair, keySets).ToList();
             if (related.Count == 0)
                 continue;
             proposals.AddRange(related);
@@ -195,7 +212,7 @@ public static class ConflictResolver
             {
                 var result = ModToggleService.SetFileEnabled(file, enable: false, recorder);
                 return result.Success
-                    ? new ResolutionResult(true, L.F("{0} deaktiviert.", Label(proposal.Change)))
+                    ? new ResolutionResult(true, L.F("{0} disabled.", Label(proposal.Change)))
                     : new ResolutionResult(false, string.Join("; ", result.Failures.Select(f => f.Message)));
             }
 
@@ -205,9 +222,9 @@ public static class ConflictResolver
                 DbpfWriter.WriteWithout(file.AbsolutePath, proposal.Keys, temp);
                 int written = DbpfReader.TryReadIndex(temp)?.Count ?? -1;
                 if (written != expected)
-                    throw new InvalidDataException(L.F("Überprüfung fehlgeschlagen: {0} statt {1} Ressourcen geschrieben.", written, expected));
+                    throw new InvalidDataException(L.F("Verification failed: {0} resources written instead of {1}.", written, expected));
             });
-            return new ResolutionResult(true, L.F("{0} Ressource(n) aus {1} entfernt.", proposal.Keys.Count, Label(proposal.Change)));
+            return new ResolutionResult(true, L.F("{0} resource(s) removed from {1}.", proposal.Keys.Count, Label(proposal.Change)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -222,7 +239,7 @@ public static class ConflictResolver
             : ModFileNaming.GetEffectiveFileName(source.File.RelativePathInMod);
 
     /// <summary>Proposals for files that belong together (same file, versions, variants, merged set, scripts); empty otherwise.</summary>
-    private static IEnumerable<ResolutionProposal> ProposeForRelatedPair(PairInfo pair)
+    private static IEnumerable<ResolutionProposal> ProposeForRelatedPair(PairInfo pair, Dictionary<string, HashSet<ResourceKey>> keySets)
     {
         var a = pair.A;
         var b = pair.B;
@@ -234,9 +251,9 @@ public static class ConflictResolver
         {
             var (keep, change) = PreferNewer(a, b);
             yield return Disable(ResolutionKind.DuplicateFile, keep, change,
-                L.T("Doppelt installierte Datei"),
-                L.F("„{0}“ ist zweimal installiert ({1} und {2}). ", nameA, Label(a), Label(b)) +
-                L.F("Die neuere Kopie ({0}) bleibt aktiv, die ältere ({1}) wird deaktiviert.", Date(keep), Date(change)));
+                L.T("Duplicate file"),
+                L.F("“{0}” is installed twice ({1} and {2}). ", nameA, Label(a), Label(b)) +
+                L.F("The newer copy ({0}) stays enabled, the older one ({1}) is disabled.", Date(keep), Date(change)));
             yield break;
         }
 
@@ -249,11 +266,11 @@ public static class ConflictResolver
             bool aIsBetter = variantA.IsNonHq != variantB.IsNonHq ? !variantA.IsNonHq : variantA.HasHq;
             var (keep, change) = aIsBetter ? (a, b) : (b, a);
             yield return Disable(ResolutionKind.QualityVariant, keep, change,
-                L.T("HQ- und NonHQ-Variante gleichzeitig installiert"),
-                L.F("Die HQ-Variante ({0}) und die NonHQ-Variante ({1}) sind Alternativen – ", Label(keep), Label(change)) +
-                L.T("es sollte nur eine installiert sein. Die HQ-Variante bleibt aktiv (für schwächere PCs stattdessen die NonHQ-Variante behalten)."));
+                L.T("HQ and non-HQ variant installed at the same time"),
+                L.F("The HQ variant ({0}) and the non-HQ variant ({1}) are alternatives – ", Label(keep), Label(change)) +
+                L.T("only one should be installed. The HQ variant stays enabled (on weaker PCs keep the non-HQ variant instead)."));
             yield return Disable(ResolutionKind.QualityVariant, change, keep,
-                L.T("HQ- und NonHQ-Variante gleichzeitig installiert"), L.T("Alternative: NonHQ-Variante behalten."), recommended: false);
+                L.T("HQ and non-HQ variant installed at the same time"), L.T("Alternative: keep the non-HQ variant."), recommended: false);
             yield break;
         }
 
@@ -262,24 +279,24 @@ public static class ConflictResolver
         {
             var (keep, change) = PreferHigherVersion(a, variantA, b, variantB);
             yield return Disable(ResolutionKind.OlderVersion, keep, change,
-                L.T("Zwei Versionen desselben Mods"),
-                L.F("{0} und {1} sind Versionen desselben Mods. ", Label(a), Label(b)) +
-                L.F("Die neuere ({0}) bleibt aktiv, die ältere ({1}) wird deaktiviert.", Label(keep), Label(change)));
+                L.T("Two versions of the same mod"),
+                L.F("{0} and {1} are versions of the same mod. ", Label(a), Label(b)) +
+                L.F("The newer one ({0}) stays enabled, the older one ({1}) is disabled.", Label(keep), Label(change)));
             yield break;
         }
 
         // 4. One file is fully contained in the other (merged set + single item).
-        var keysA = a.File.Resources.Select(r => r.Key).ToHashSet();
-        var keysB = b.File.Resources.Select(r => r.Key).ToHashSet();
+        var keysA = KeySetOf(a, keySets);
+        var keysB = KeySetOf(b, keySets);
         if (keysA.Count > 0 && keysB.Count > 0 && keysA.Count != keysB.Count)
         {
             var (small, big, smallKeys, bigKeys) = keysA.Count < keysB.Count ? (a, b, keysA, keysB) : (b, a, keysB, keysA);
-            if (smallKeys.IsSubsetOf(bigKeys))
+            if (smallKeys.Count < bigKeys.Count && smallKeys.IsSubsetOf(bigKeys))
             {
                 yield return Disable(ResolutionKind.ContainedInOtherFile, big, small,
-                    L.T("Bereits in einem anderen Package enthalten"),
-                    L.F("Alle {0} Ressourcen von {1} stecken auch in {2} ", smallKeys.Count, Label(small), Label(big)) +
-                    L.F("({0} Ressourcen, z. B. ein MERGED-Set). {1} ist damit überflüssig und wird deaktiviert.", bigKeys.Count, Label(small)));
+                    L.T("Already contained in another package"),
+                    L.F("All {0} resources of {1} are also contained in {2} ", smallKeys.Count, Label(small), Label(big)) +
+                    L.F("({0} resources, e.g. a MERGED set). {1} is therefore redundant and will be disabled.", bigKeys.Count, Label(small)));
                 yield break;
             }
         }
@@ -289,12 +306,20 @@ public static class ConflictResolver
         {
             var (keep, change) = PreferNewer(a, b);
             yield return Disable(ResolutionKind.ScriptOverlap, keep, change,
-                L.T("Skript-Mods mit gleichen Python-Modulen"),
-                L.F("{0} und {1} enthalten {2} gleiche Python-Modul(e) ", Label(a), Label(b), pair.Modules.Count) +
-                L.F("(z. B. {0}). Meist ist eines davon eine veraltete Kopie oder eine mitgelieferte Bibliothek. ", pair.Modules.First()) +
-                L.F("Vorschlag: die ältere Datei ({0}, {1}) deaktivieren.", Label(change), Date(change)));
+                L.T("Script mods with the same Python modules"),
+                L.F("{0} and {1} contain {2} identical Python module(s) ", Label(a), Label(b), pair.Modules.Count) +
+                L.F("(e.g. {0}). Usually one of them is an outdated copy or a bundled library. ", pair.Modules.First()) +
+                L.F("Suggestion: disable the older file ({0}, {1}).", Label(change), Date(change)));
         }
 
+    }
+
+    /// <summary>Distinct resource keys of a file, built once per file instead of once per pair.</summary>
+    private static HashSet<ResourceKey> KeySetOf(ConflictSource source, Dictionary<string, HashSet<ResourceKey>> cache)
+    {
+        if (!cache.TryGetValue(source.File.AbsolutePath, out var set))
+            cache[source.File.AbsolutePath] = set = source.File.Resources.Select(r => r.Key).ToHashSet();
+        return set;
     }
 
     /// <summary>Real override between different mods: pick a winner, strip only the contested resources from the loser.</summary>
@@ -309,11 +334,11 @@ public static class ConflictResolver
     private static ResolutionProposal Strip(ConflictSource keep, ConflictSource change, HashSet<ResourceKey> keys, string types, bool recommended)
     {
         bool removesEverything = change.File.Resources.All(r => keys.Contains(r.Key));
-        string title = recommended ? L.T("Mods überschreiben dieselben Ressourcen") : L.T("Alternative: andere Version gewinnt");
+        string title = recommended ? L.T("Mods override the same resources") : L.T("Alternative: the other version wins");
 
         if (removesEverything)
             return Disable(ResolutionKind.Override, keep, change, title,
-                L.F("{0} besteht nur aus den umstrittenen Ressourcen ({1}) und wird deshalb deaktiviert; {2} gewinnt.", Label(change), types, Label(keep)),
+                L.F("{0} consists only of the contested resources ({1}) and is therefore disabled; {2} wins.", Label(change), types, Label(keep)),
                 recommended);
 
         return new ResolutionProposal
@@ -322,10 +347,10 @@ public static class ConflictResolver
             Action = ResolutionAction.RemoveResources,
             Title = title,
             Explanation = recommended
-                ? L.F("{0} und {1} ändern dieselben {2} Ressourcen ({3}); im Spiel kann nur eine Version wirken. ", Label(keep), Label(change), keys.Count, types) +
-                  L.F("Vorschlag: die neuere Datei ({0}, {1}) gewinnt – die {2} Ressourcen werden aus {3} entfernt, ", Label(keep), Date(keep), keys.Count, Label(change)) +
-                  L.T("der Rest dieses Mods bleibt erhalten.")
-                : L.F("Stattdessen {0} gewinnen lassen und die {1} Ressourcen aus {2} entfernen.", Label(keep), keys.Count, Label(change)),
+                ? L.F("{0} and {1} change the same {2} resources ({3}); only one version can take effect in the game. ", Label(keep), Label(change), keys.Count, types) +
+                  L.F("Suggestion: the newer file ({0}, {1}) wins – the {2} resources are removed from {3}, ", Label(keep), Date(keep), keys.Count, Label(change)) +
+                  L.T("the rest of this mod is kept.")
+                : L.F("Let {0} win instead and remove the {1} resources from {2}.", Label(keep), keys.Count, Label(change)),
             Keep = keep,
             Change = change,
             Keys = keys,

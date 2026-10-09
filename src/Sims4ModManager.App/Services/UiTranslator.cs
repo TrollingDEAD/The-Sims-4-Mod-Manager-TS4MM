@@ -8,7 +8,7 @@ namespace Sims4ModManager.App.Services;
 /// <summary>
 /// Translates the fixed texts written in XAML (captions, button labels, tooltips, column headers) when
 /// an element is loaded - also inside templates. Texts that come from bindings are translated by the
-/// view models (<see cref="L"/>), so they are left alone here. Only active for non-German languages.
+/// view models (<see cref="L"/>), so they are left alone here. Only active for non-English languages (English is the source text).
 /// </summary>
 public static class UiTranslator
 {
@@ -26,7 +26,7 @@ public static class UiTranslator
 
     public static void Enable()
     {
-        if (L.IsGerman)
+        if (!L.IsGerman)
             return;
         EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.LoadedEvent,
             new RoutedEventHandler((sender, _) => Translate((FrameworkElement)sender)), handledEventsToo: true);

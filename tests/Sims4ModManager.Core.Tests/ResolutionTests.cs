@@ -103,7 +103,7 @@ public class ResolutionTests : IDisposable
         string file = Path.Combine(_root, "x.package");
         File.WriteAllText(file, "x");
         string id;
-        using (var recorder = _journal.Begin("Deaktivieren"))
+        using (var recorder = _journal.Begin("Disable"))
         {
             id = recorder.Id;
             recorder.Move(file, file + ".disabled");
@@ -299,7 +299,7 @@ public class ResolutionTests : IDisposable
         Assert.Equal(2, safe.Count);
 
         string id;
-        using (var recorder = _journal.Begin("Sichere Lösungen"))
+        using (var recorder = _journal.Begin("Safe solutions"))
         {
             id = recorder.Id;
             Assert.All(safe, p => Assert.True(ConflictResolver.Apply(p, recorder).Success));

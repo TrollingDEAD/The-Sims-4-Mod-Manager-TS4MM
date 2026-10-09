@@ -12,7 +12,7 @@ public sealed record SaveBackup(string Folder, int Slot, string Name, DateTime C
 /// </summary>
 public sealed class SaveBackups
 {
-    private const string AutomaticMarker = "Automatische Sicherung";
+    private const string AutomaticMarker = "Automatic backup";
 
     public SaveBackups(string? root = null)
     {
@@ -27,14 +27,18 @@ public sealed class SaveBackups
     /// </summary>
     public SaveBackup Create(SaveGameInfo save, bool automatic = false)
     {
-        string label = save.Slot < 0 ? L.T("Zwischenstand") : L.F("Slot {0}", save.Slot);
+        string label = save.Slot < 0 ? L.T("Interim save") : L.F("Slot {0}", save.Slot);
         string folder = Tray.TrayHousekeeping.UniquePath(Path.Combine(Root, $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss} {label}"));
         Directory.CreateDirectory(folder);
         var files = automatic ? new[] { save.Path } : new[] { save.Path }.Concat(save.VersionFiles);
         foreach (string file in files)
-            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        {
+            string copy = Path.Combine(folder, Path.GetFileName(file));
+            File.Copy(file, copy);
+            FileOperationVerifier.ThrowIfFailed(FileOperationVerifier.CheckWritten(copy, new FileInfo(file).Length));
+        }
         File.WriteAllText(Path.Combine(folder, "info.txt"),
-            $"{label}: {save.Name}\r\n" + L.F("Gespeichert mit Spielversion {0}", save.SavedWithVersion) + "\r\n" +
+            $"{label}: {save.Name}\r\n" + L.F("Saved with game version {0}", save.SavedWithVersion) + "\r\n" +
             (automatic ? L.T(AutomaticMarker) + "\r\n" : ""));
         return Describe(folder)!;
     }

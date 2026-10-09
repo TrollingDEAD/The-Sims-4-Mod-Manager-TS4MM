@@ -10,11 +10,14 @@ public static class RefPack
 {
     public const ushort CompressionType = 0xFFFF;
 
+    /// <summary>Default upper bound for the decompressed size (guards against corrupt/hostile headers).</summary>
+    public const long MaxOutputSize = 256L * 1024 * 1024;
+
     /// <summary>Decompresses RefPack data; throws <see cref="InvalidDataException"/> on malformed input.</summary>
-    public static byte[] Decompress(ReadOnlySpan<byte> data)
+    public static byte[] Decompress(ReadOnlySpan<byte> data, long maxOutputSize = MaxOutputSize)
     {
         if (data.Length < 5 || data[1] != 0xFB)
-            throw new InvalidDataException(L.T("Keine RefPack-Daten."));
+            throw new InvalidDataException(L.T("No RefPack data."));
 
         byte flags = data[0];
         bool largeSizes = (flags & 0x80) != 0;
@@ -23,9 +26,15 @@ public static class RefPack
         if ((flags & 0x01) != 0)
             pos += sizeBytes; // compressed size (unused)
 
-        int outputSize = 0;
+        if (pos + sizeBytes > data.Length)
+            throw new InvalidDataException(L.T("RefPack data truncated."));
+
+        uint outputSize = 0;
         for (int i = 0; i < sizeBytes; i++)
             outputSize = (outputSize << 8) | data[pos++];
+
+        if (outputSize > maxOutputSize || outputSize > int.MaxValue)
+            throw new InvalidDataException(L.T("RefPack data too large."));
 
         var output = new byte[outputSize];
         int outPos = 0;
@@ -33,6 +42,9 @@ public static class RefPack
         while (pos < data.Length)
         {
             byte b0 = data[pos++];
+            int need = b0 < 0x80 ? 1 : b0 < 0xC0 ? 2 : b0 < 0xE0 ? 3 : 0;
+            if (pos + need > data.Length)
+                throw new InvalidDataException(L.T("RefPack data truncated."));
             int plain, copy = 0, offset = 0;
 
             if (b0 < 0x80)
@@ -73,14 +85,14 @@ public static class RefPack
             {
                 int from = outPos - offset;
                 if (from < 0 || outPos + copy > output.Length)
-                    throw new InvalidDataException(L.T("Ungültige RefPack-Rückreferenz."));
+                    throw new InvalidDataException(L.T("Invalid RefPack back-reference."));
                 for (int i = 0; i < copy; i++) // byte by byte: source and target may overlap
                     output[outPos++] = output[from + i];
             }
         }
 
         if (outPos != output.Length)
-            throw new InvalidDataException(L.T("RefPack-Daten unvollständig."));
+            throw new InvalidDataException(L.T("RefPack data incomplete."));
         return output;
     }
 
@@ -89,7 +101,7 @@ public static class RefPack
         if (count == 0)
             return;
         if (pos + count > data.Length || outPos + count > output.Length)
-            throw new InvalidDataException(L.T("RefPack-Daten abgeschnitten."));
+            throw new InvalidDataException(L.T("RefPack data truncated."));
         data.Slice(pos, count).CopyTo(output.AsSpan(outPos));
         pos += count;
         outPos += count;

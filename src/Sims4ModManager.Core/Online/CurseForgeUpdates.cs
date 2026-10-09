@@ -212,7 +212,7 @@ public sealed class CurseForgeUpdateChecker
         {
             var warnings = new List<string>();
             if (!TrayInstaller.TryExtract(download, staging, downloadName, warnings))
-                throw new IOException(warnings.FirstOrDefault() ?? L.F("{0} ließ sich nicht entpacken.", downloadName));
+                throw new IOException(warnings.FirstOrDefault() ?? L.F("{0} could not be extracted.", downloadName));
             newFiles.AddRange(Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories)
                 .Where(f => ModFileNaming.IsManagedModFile(Path.GetFileName(f)))
                 .Select(f => (f, Path.GetFileName(f))));
@@ -222,7 +222,7 @@ public sealed class CurseForgeUpdateChecker
             newFiles.Add((download, downloadName));
         }
         if (newFiles.Count == 0)
-            throw new IOException(L.F("{0} enthält keine Mod-Dateien.", downloadName));
+            throw new IOException(L.F("{0} contains no mod files.", downloadName));
         return newFiles;
     }
 

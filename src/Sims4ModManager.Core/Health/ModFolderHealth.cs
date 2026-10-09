@@ -116,36 +116,36 @@ public static class ModFolderHealth
         }
 
         if (wrongGame.Count > 0)
-            issues.Add(MoveOutIssue("wrong-game", HealthSeverity.Error, L.T("Inhalte für Die Sims 2/3"),
-                L.F("{0} Datei(en) sind für Die Sims 2 oder 3 (anderes Package-Format bzw. .sims3pack). ", wrongGame.Count) +
-                L.T("Solche Dateien lassen Sims 4 häufig schon vor dem Hauptmenü abstürzen."), wrongGame, modsPath, sortedOut, bulk: true));
+            issues.Add(MoveOutIssue("wrong-game", HealthSeverity.Error, L.T("Content for The Sims 2/3"),
+                L.F("{0} file(s) are for The Sims 2 or 3 (different package format or .sims3pack). ", wrongGame.Count) +
+                L.T("Such files often make The Sims 4 crash before the main menu."), wrongGame, modsPath, sortedOut, bulk: true));
 
         if (broken.Count > 0)
-            issues.Add(MoveOutIssue("broken-package", HealthSeverity.Error, L.T("Beschädigte Packages"),
-                L.F("{0} Datei(en) enden auf .package, sind aber keine gültigen Packages (beschädigt, falsch umbenannt oder unvollständig).", broken.Count),
+            issues.Add(MoveOutIssue("broken-package", HealthSeverity.Error, L.T("Damaged packages"),
+                L.F("{0} file(s) end in .package but are not valid packages (damaged, wrongly renamed or incomplete).", broken.Count),
                 broken, modsPath, sortedOut, bulk: true));
 
         if (empty.Count > 0)
-            issues.Add(MoveOutIssue("empty-file", HealthSeverity.Error, L.T("Leere Mod-Dateien"),
-                L.F("{0} Mod-Datei(en) haben 0 Byte – der Download ist fehlgeschlagen. Bitte neu herunterladen.", empty.Count),
+            issues.Add(MoveOutIssue("empty-file", HealthSeverity.Error, L.T("Empty mod files"),
+                L.F("{0} mod file(s) have 0 bytes – the download failed. Please download again.", empty.Count),
                 empty, modsPath, sortedOut, bulk: true));
 
         if (incomplete.Count > 0)
-            issues.Add(MoveOutIssue("incomplete-download", HealthSeverity.Warning, L.T("Abgebrochene Downloads"),
-                L.F("{0} unvollständige Download-Datei(en) (.crdownload, .part …) liegen im Mods-Ordner. Der Download muss wiederholt werden.", incomplete.Count),
+            issues.Add(MoveOutIssue("incomplete-download", HealthSeverity.Warning, L.T("Interrupted downloads"),
+                L.F("{0} incomplete download file(s) (.crdownload, .part …) are in the Mods folder. The download has to be repeated.", incomplete.Count),
                 incomplete, modsPath, sortedOut, bulk: true));
 
         if (scriptTooDeep.Count > 0)
             issues.Add(new HealthIssue
             {
                 Id = "script-too-deep",
-                Category = L.T("Ordnerstruktur"),
+                Category = L.T("Folder structure"),
                 Severity = HealthSeverity.Error,
-                Title = L.T("Skript-Mods zu tief verschachtelt"),
-                Description = L.F("{0} .ts4script-Datei(en) liegen tiefer als {1} Unterordner im Mods-Ordner – ", scriptTooDeep.Count, MaxScriptDepth) +
-                              L.T("das Spiel lädt sie dort nicht. Sie werden in ihren obersten Unterordner verschoben."),
+                Title = L.T("Script mods nested too deeply"),
+                Description = L.F("{0} .ts4script file(s) are deeper than {1} subfolder in the Mods folder – ", scriptTooDeep.Count, MaxScriptDepth) +
+                              L.T("the game does not load them there. They are moved to their top-level subfolder."),
                 Paths = scriptTooDeep,
-                FixLabel = L.T("Nach oben verschieben"),
+                FixLabel = L.T("Move up"),
                 IsSafeToFixInBulk = true,
                 Fix = r => MoveUp(scriptTooDeep, modsPath, MaxScriptDepth, r)
             });
@@ -154,12 +154,12 @@ public static class ModFolderHealth
             issues.Add(new HealthIssue
             {
                 Id = "package-too-deep",
-                Category = L.T("Ordnerstruktur"),
+                Category = L.T("Folder structure"),
                 Severity = HealthSeverity.Error,
-                Title = L.T("Packages zu tief verschachtelt"),
-                Description = L.F("{0} .package-Datei(en) liegen tiefer als {1} Unterordner – das Spiel lädt sie nicht.", packageTooDeep.Count, MaxPackageDepth),
+                Title = L.T("Packages nested too deeply"),
+                Description = L.F("{0} .package file(s) are deeper than {1} subfolders – the game does not load them.", packageTooDeep.Count, MaxPackageDepth),
                 Paths = packageTooDeep,
-                FixLabel = L.T("Nach oben verschieben"),
+                FixLabel = L.T("Move up"),
                 IsSafeToFixInBulk = true,
                 Fix = r => MoveUp(packageTooDeep, modsPath, MaxPackageDepth, r)
             });
@@ -168,11 +168,11 @@ public static class ModFolderHealth
             issues.Add(new HealthIssue
             {
                 Id = "path-too-long",
-                Category = L.T("Ordnerstruktur"),
+                Category = L.T("Folder structure"),
                 Severity = HealthSeverity.Warning,
-                Title = L.T("Zu lange Dateipfade"),
-                Description = L.F("{0} Pfad(e) sind länger als {1} Zeichen. Windows und das Spiel können solche Dateien oft nicht öffnen – ", longPaths.Count, MaxPathLength) +
-                              L.T("Ordner- oder Dateinamen kürzen."),
+                Title = L.T("File paths too long"),
+                Description = L.F("{0} path(s) are longer than {1} characters. Windows and the game often cannot open such files – ", longPaths.Count, MaxPathLength) +
+                              L.T("Shorten folder or file names."),
                 Paths = longPaths
             });
 
@@ -180,33 +180,33 @@ public static class ModFolderHealth
             issues.Add(new HealthIssue
             {
                 Id = "foreign-disabled",
-                Category = L.T("Dateien"),
+                Category = L.T("Files"),
                 Severity = HealthSeverity.Info,
-                Title = L.T("Anders deaktivierte Mods"),
-                Description = L.F("{0} Mod(s) wurden per Hand deaktiviert (z. B. „.packageOFF“). Umbenennen nach „.disabled“, ", foreignDisabled.Count) +
-                              L.T("damit sie hier in der Liste erscheinen und per Häkchen wieder aktiviert werden können."),
+                Title = L.T("Mods disabled another way"),
+                Description = L.F("{0} mod(s) were disabled by hand (e.g. “.packageOFF”). Rename to “.disabled” ", foreignDisabled.Count) +
+                              L.T("so that they appear in the list here and can be enabled again with a check mark."),
                 Paths = foreignDisabled,
-                FixLabel = L.T("In Liste übernehmen"),
+                FixLabel = L.T("Add to list"),
                 IsSafeToFixInBulk = true,
                 Fix = r => AdoptForeignDisabled(foreignDisabled, r)
             });
 
         if (clutter.Count > 0)
-            issues.Add(MoveOutIssue("clutter", HealthSeverity.Info, L.T("Überflüssige Dateien im Mods-Ordner"),
-                L.F("{0} Datei(en) wie Readmes, Bilder oder Verknüpfungen werden vom Spiel nicht gebraucht. ", clutter.Count) +
-                L.T("Sie werden nach „Mods (aussortiert)“ verschoben (nicht gelöscht)."), clutter, modsPath, sortedOut, bulk: true));
+            issues.Add(MoveOutIssue("clutter", HealthSeverity.Info, L.T("Unneeded files in the Mods folder"),
+                L.F("{0} file(s) such as readmes, images or shortcuts are not needed by the game. ", clutter.Count) +
+                L.T("They are moved to “Mods (aussortiert)” (not deleted)."), clutter, modsPath, sortedOut, bulk: true));
 
         var emptyDirs = EmptyDirectories(modsPath);
         if (emptyDirs.Count > 0)
             issues.Add(new HealthIssue
             {
                 Id = "empty-folders",
-                Category = L.T("Ordnerstruktur"),
+                Category = L.T("Folder structure"),
                 Severity = HealthSeverity.Info,
-                Title = L.T("Leere Ordner"),
-                Description = L.F("{0} leere Ordner im Mods-Ordner (Reste gelöschter Mods).", emptyDirs.Count),
+                Title = L.T("Empty folders"),
+                Description = L.F("{0} empty folders in the Mods folder (leftovers of deleted mods).", emptyDirs.Count),
                 Paths = emptyDirs,
-                FixLabel = L.T("Entfernen"),
+                FixLabel = L.T("Remove"),
                 IsSafeToFixInBulk = true,
                 Fix = r =>
                 {
@@ -220,11 +220,11 @@ public static class ModFolderHealth
             issues.Add(new HealthIssue
             {
                 Id = "special-characters",
-                Category = L.T("Dateien"),
+                Category = L.T("Files"),
                 Severity = HealthSeverity.Info,
-                Title = L.T("Sonderzeichen in Namen"),
-                Description = L.F("{0} Pfad(e) enthalten Sonderzeichen (z. B. ♡, Umlaute). Meist unproblematisch – ", specialChars.Count) +
-                              L.T("wenn einzelne Mods nicht laden, ist Umbenennen ein Versuch wert."),
+                Title = L.T("Special characters in names"),
+                Description = L.F("{0} path(s) contain special characters (e.g. ♡, accented letters). Usually harmless – ", specialChars.Count) +
+                              L.T("if individual mods don't load, renaming is worth a try."),
                 Paths = specialChars
             });
 
@@ -242,12 +242,12 @@ public static class ModFolderHealth
             yield return new HealthIssue
             {
                 Id = "resource-cfg-missing",
-                Category = L.T("Spiel"),
+                Category = L.T("Game"),
                 Severity = HealthSeverity.Error,
-                Title = L.T("Resource.cfg fehlt"),
-                Description = L.T("Ohne Resource.cfg lädt das Spiel keine Packages aus Unterordnern. Sie wird mit dem Standardinhalt neu angelegt."),
+                Title = L.T("Resource.cfg missing"),
+                Description = L.T("Without Resource.cfg the game loads no packages from subfolders. It will be recreated with the default content."),
                 Paths = new[] { path },
-                FixLabel = L.T("Anlegen"),
+                FixLabel = L.T("Create"),
                 IsSafeToFixInBulk = true,
                 Fix = r => WriteResourceCfg(path, StandardResourceCfgLines, r)
             };
@@ -262,13 +262,13 @@ public static class ModFolderHealth
             yield return new HealthIssue
             {
                 Id = "resource-cfg-incomplete",
-                Category = L.T("Spiel"),
+                Category = L.T("Game"),
                 Severity = HealthSeverity.Warning,
-                Title = L.T("Resource.cfg unvollständig"),
-                Description = L.F("In der Resource.cfg fehlen {0} Zeile(n) – Packages in manchen Unterordner-Ebenen werden nicht geladen. ", missing.Count) +
-                              L.T("Die fehlenden Zeilen werden ergänzt, eigene Zeilen bleiben erhalten."),
+                Title = L.T("Resource.cfg incomplete"),
+                Description = L.F("{0} line(s) are missing in Resource.cfg – packages on some subfolder levels are not loaded. ", missing.Count) +
+                              L.T("The missing lines are added, your own lines are kept."),
                 Paths = new[] { path },
-                FixLabel = L.T("Ergänzen"),
+                FixLabel = L.T("Complete"),
                 IsSafeToFixInBulk = true,
                 Fix = r => WriteResourceCfg(path, File.ReadAllLines(path).Concat(missing).ToArray(), r)
             };
@@ -297,12 +297,12 @@ public static class ModFolderHealth
         List<string> paths, string modsPath, string sortedOut, bool bulk) => new()
     {
         Id = id,
-        Category = L.T("Dateien"),
+        Category = L.T("Files"),
         Severity = severity,
         Title = title,
         Description = description,
         Paths = paths,
-        FixLabel = L.T("Aussortieren"),
+        FixLabel = L.T("Sort out"),
         IsSafeToFixInBulk = bulk,
         Fix = r => MoveOut(paths, modsPath, sortedOut, r)
     };
@@ -333,7 +333,7 @@ public static class ModFolderHealth
             string target = Path.Combine(targetDir, Path.GetFileName(file));
             if (File.Exists(target))
             {
-                errors.Add(L.F("{0}: im Zielordner existiert bereits eine Datei mit diesem Namen.", Path.GetFileName(file)));
+                errors.Add(L.F("{0}: a file with this name already exists in the target folder.", Path.GetFileName(file)));
                 continue;
             }
             try { recorder.Move(file, target); count++; }
@@ -354,7 +354,7 @@ public static class ModFolderHealth
             string target = file[..^suffix.Length] + real + ModFileNaming.DisabledSuffix;
             if (File.Exists(target))
             {
-                errors.Add(L.F("{0}: {1} existiert bereits.", Path.GetFileName(file), Path.GetFileName(target)));
+                errors.Add(L.F("{0}: {1} already exists.", Path.GetFileName(file), Path.GetFileName(target)));
                 continue;
             }
             try { recorder.Move(file, target); count++; }

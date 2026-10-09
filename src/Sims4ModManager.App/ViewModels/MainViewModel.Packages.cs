@@ -29,16 +29,16 @@ public partial class MainViewModel
             var result = await Task.Run(() =>
             {
                 OptimizeResult? r = null;
-                using var recorder = Journal.Begin(L.F("Package optimiert: {0}", Path.GetFileName(file.AbsolutePath)));
+                using var recorder = Journal.Begin(L.F("Package optimized: {0}", Path.GetFileName(file.AbsolutePath)));
                 recorder.Replace(file.AbsolutePath, temp => r = PackageTools.Optimize(file.AbsolutePath, temp));
                 return r!;
             });
-            StatusMessage = L.F("{0} optimiert: {1} doppelte Einträge entfernt, {2} Ressourcen komprimiert, {3} gespart.",
+            StatusMessage = L.F("{0} optimized: {1} duplicate entries removed, {2} resources compressed, {3} saved.",
                 Path.GetFileName(file.AbsolutePath), result.DuplicatesRemoved, result.Compressed, Formatting.Size(result.Saved)) + " " + UndoHint;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            StatusMessage = L.F("Optimieren fehlgeschlagen: {0}", ex.Message);
+            StatusMessage = L.F("Optimizing failed: {0}", ex.Message);
         }
         AfterChange();
     }
@@ -49,21 +49,21 @@ public partial class MainViewModel
         var parts = PackageMerger.PlanUnmerge(file.AbsolutePath);
         if (parts is null || parts.Count == 0)
         {
-            StatusMessage = L.T("Dieses Package enthält keine Liste der Originaldateien und lässt sich nicht zerlegen.");
+            StatusMessage = L.T("This package has no list of its original files and cannot be split.");
             return;
         }
         string name = Path.GetFileNameWithoutExtension(ModFileNaming.ToEnabledPath(file.AbsolutePath));
         string targetDir = Path.Combine(Path.GetDirectoryName(file.AbsolutePath)!, name);
-        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Package zerlegen"),
-                L.F("„{0}“ wird in {1} Originaldateien zerlegt. Sie landen im Ordner „{2}“, das zusammengeführte Package wird entfernt.", name, parts.Count, targetDir) +
-                Environment.NewLine + UndoHint, L.T("Zerlegen")))
+        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Split package"),
+                L.F("“{0}” will be split into {1} original files. They go into the folder “{2}”, the merged package is removed.", name, parts.Count, targetDir) +
+                Environment.NewLine + UndoHint, L.T("Split")))
             return;
 
         bool disabled = !file.IsEnabled;
         var errors = new List<string>();
         await Task.Run(() =>
         {
-            using var recorder = Journal.Begin(L.F("Zerlegt: {0} ({1} Dateien)", name, parts.Count));
+            using var recorder = Journal.Begin(L.F("Split: {0} ({1} files)", name, parts.Count));
             foreach (var part in parts)
             {
                 string target = Path.Combine(targetDir, part.FileName);
@@ -76,12 +76,12 @@ public partial class MainViewModel
                 recorder.Delete(file.AbsolutePath);
         });
         StatusMessage = errors.Count == 0
-            ? L.F("„{0}“ in {1} Dateien zerlegt.", name, parts.Count) + " " + UndoHint
-            : L.F("Zerlegen unvollständig ({0} Fehler: {1}) – das Original bleibt erhalten.", errors.Count, string.Join("; ", errors.Take(2)));
+            ? L.F("“{0}” split into {1} files.", name, parts.Count) + " " + UndoHint
+            : L.F("Splitting incomplete ({0} error(s): {1}) – the original is kept.", errors.Count, string.Join("; ", errors.Take(2)));
         AfterChange();
     }
 
-    /// <summary>Compresses every enabled package that stores larger resources uncompressed ("Speicherplatz" tab).</summary>
+    /// <summary>Compresses every enabled package that stores larger resources uncompressed ("Storage" tab).</summary>
     public async Task CompressAllAsync()
     {
         var candidates = CurrentMods.SelectMany(m => m.Files)
@@ -91,15 +91,16 @@ public partial class MainViewModel
             .ToList();
         if (candidates.Count == 0)
         {
-            StatusMessage = L.T("Keine Packages mit nennenswerten unkomprimierten Daten gefunden.");
+            StatusMessage = L.T("No packages with a noteworthy amount of uncompressed data found.");
             return;
         }
         long bytes = candidates.Sum(c => c.Inspection.UncompressedBytes);
-        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Packages komprimieren"),
-                L.F("{0} Packages enthalten {1} unkomprimierte Daten. Sie werden verlustfrei komprimiert (wie „Batch Fix → Compress“ in Sims 4 Studio); der Inhalt im Spiel bleibt gleich.", candidates.Count, Formatting.Size(bytes)) +
+        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Compress packages"),
+                L.F("{0} packages contain {1} of uncompressed data. They will be compressed losslessly (like “Batch Fix → Compress” in Sims 4 Studio); the content in the game stays the same.", candidates.Count, Formatting.Size(bytes)) + " " +
+                L.T("This saves disk space only; it has a negligible effect on load time or FPS.") +
                 Environment.NewLine + Environment.NewLine +
-                L.T("Die Originale kommen in die Sicherung (Tab „Verlauf“) – der Platz wird erst frei, wenn diese Sicherung gelöscht wird.") + Environment.NewLine + UndoHint,
-                L.T("Komprimieren")))
+                L.T("The originals go into the backup (“History” tab) – the space is only freed once that backup is deleted.") + Environment.NewLine + UndoHint,
+                L.T("Compress")))
             return;
 
         long saved = 0;
@@ -107,7 +108,7 @@ public partial class MainViewModel
         var errors = new List<string>();
         await Task.Run(() =>
         {
-            using var recorder = Journal.Begin(L.F("{0} Packages komprimiert", candidates.Count));
+            using var recorder = Journal.Begin(L.F("{0} packages compressed", candidates.Count));
             foreach (var (file, _) in candidates)
             {
                 try
@@ -121,8 +122,8 @@ public partial class MainViewModel
                 }
             }
         });
-        StatusMessage = L.F("{0} Packages komprimiert, {1} gespart.", done, Formatting.Size(saved)) +
-                        (errors.Count > 0 ? " " + L.F("{0} Fehler: {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + " " + UndoHint;
+        StatusMessage = L.F("{0} packages compressed, {1} saved.", done, Formatting.Size(saved)) +
+                        (errors.Count > 0 ? " " + L.F("{0} error(s): {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + " " + UndoHint;
         AfterChange();
     }
 
@@ -131,7 +132,7 @@ public partial class MainViewModel
     /// <see cref="TextureTools.RecommendedMaxDimension"/> on either axis) to a box-filtered, mip-
     /// complete copy at the recommended size - many CC creators ship 4K textures the game never
     /// resolves at typical camera distances. Resources whose compression BCnEncoder.Net doesn't
-    /// recognize are left untouched rather than guessed at ("Speicherplatz" tab).
+    /// recognize are left untouched rather than guessed at ("Storage" tab).
     /// </summary>
     public async Task DownscaleTexturesAsync()
     {
@@ -142,17 +143,17 @@ public partial class MainViewModel
             .ToList();
         if (candidates.Count == 0)
         {
-            StatusMessage = L.T("Keine überdimensionierten Texturen gefunden.");
+            StatusMessage = L.T("No oversized textures found.");
             return;
         }
 
         int textureCount = candidates.Sum(c => c.Textures.Count);
-        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Texturen verkleinern"),
-                L.F("{0} Texturen über {1}×{1} Pixel in {2} Packages werden auf die jeweils nächstpassende Zweierpotenz verkleinert (neue Mip-Kette, gleiches Kompressionsformat). ", textureCount, TextureTools.RecommendedMaxDimension, candidates.Count) +
-                L.T("Das Spiel löst mehr Detail bei üblichem Kameraabstand ohnehin nicht auf; die Bildqualität aus der Nähe kann sichtbar sinken. Nicht erkannte Formate bleiben unverändert.") +
+        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Downscale textures"),
+                L.F("{0} textures larger than {1}×{1} pixels in {2} packages will be downscaled to the nearest suitable power of two (new mip chain, same compression format). ", textureCount, TextureTools.RecommendedMaxDimension, candidates.Count) +
+                L.T("The game does not resolve more detail than that at a typical camera distance anyway; image quality up close may visibly drop. Unrecognized formats stay unchanged.") +
                 Environment.NewLine + Environment.NewLine +
-                L.T("Die Originale kommen in die Sicherung (Tab „Verlauf“) – der Platz wird erst frei, wenn diese Sicherung gelöscht wird.") + Environment.NewLine + UndoHint,
-                L.T("Verkleinern"), destructive: true))
+                L.T("The originals go into the backup (“History” tab) – the space is only freed once that backup is deleted.") + Environment.NewLine + UndoHint,
+                L.T("Downscale"), destructive: true))
             return;
 
         long saved = 0;
@@ -160,7 +161,7 @@ public partial class MainViewModel
         var errors = new List<string>();
         await Task.Run(() =>
         {
-            using var recorder = Journal.Begin(L.F("{0} Texturen verkleinert", textureCount));
+            using var recorder = Journal.Begin(L.F("{0} textures downscaled", textureCount));
             foreach (var (file, textures) in candidates)
             {
                 try
@@ -180,9 +181,9 @@ public partial class MainViewModel
                 }
             }
         });
-        StatusMessage = L.F("{0} Textur(en) verkleinert, {1} gespart.", downscaled, Formatting.Size(saved)) +
-                        (skipped > 0 ? " " + L.F("{0} nicht unterstützte(s) Format(e) übersprungen.", skipped) : "") +
-                        (errors.Count > 0 ? " " + L.F("{0} Fehler: {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + " " + UndoHint;
+        StatusMessage = L.F("{0} texture(s) downscaled, {1} saved.", downscaled, Formatting.Size(saved)) +
+                        (skipped > 0 ? " " + L.F("{0} unsupported format(s) skipped.", skipped) : "") +
+                        (errors.Count > 0 ? " " + L.F("{0} error(s): {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + " " + UndoHint;
         AfterChange();
     }
 
@@ -191,7 +192,7 @@ public partial class MainViewModel
     /// <see cref="ThumbnailTools.RecommendedMaxDimension"/> on either axis) - some creators embed
     /// unnecessarily large preview images. Thumbnails that carry the undocumented "ALFA" transparency
     /// segment are left untouched, since this codebase can only decode that scheme, not safely rebuild
-    /// it ("Speicherplatz" tab).
+    /// it ("Storage" tab).
     /// </summary>
     public async Task DownscaleThumbnailsAsync()
     {
@@ -202,17 +203,17 @@ public partial class MainViewModel
             .ToList();
         if (candidates.Count == 0)
         {
-            StatusMessage = L.T("Keine überdimensionierten Vorschaubilder gefunden.");
+            StatusMessage = L.T("No oversized thumbnails found.");
             return;
         }
 
         int thumbnailCount = candidates.Sum(c => c.Thumbnails.Count);
-        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Vorschaubilder verkleinern"),
-                L.F("{0} Katalog-Vorschaubilder über {1}×{1} Pixel in {2} Packages werden verkleinert. ", thumbnailCount, ThumbnailTools.RecommendedMaxDimension, candidates.Count) +
-                L.T("Das Spiel zeigt sie im Katalog ohnehin nur sehr klein an; nur Vorschaubilder ohne Transparenz (z. B. die meisten Build/Buy-Objekte) werden angefasst.") +
+        if (!await EnsureGameClosedAsync() || !await _dialogs.ConfirmAsync(L.T("Downscale thumbnails"),
+                L.F("{0} catalog thumbnails larger than {1}×{1} pixels in {2} packages will be downscaled. ", thumbnailCount, ThumbnailTools.RecommendedMaxDimension, candidates.Count) +
+                L.T("The game only shows them very small in the catalog anyway; only thumbnails without transparency (e.g. most Build/Buy objects) are touched.") +
                 Environment.NewLine + Environment.NewLine +
-                L.T("Die Originale kommen in die Sicherung (Tab „Verlauf“) – der Platz wird erst frei, wenn diese Sicherung gelöscht wird.") + Environment.NewLine + UndoHint,
-                L.T("Verkleinern")))
+                L.T("The originals go into the backup (“History” tab) – the space is only freed once that backup is deleted.") + Environment.NewLine + UndoHint,
+                L.T("Downscale")))
             return;
 
         long saved = 0;
@@ -220,7 +221,7 @@ public partial class MainViewModel
         var errors = new List<string>();
         await Task.Run(() =>
         {
-            using var recorder = Journal.Begin(L.F("{0} Vorschaubilder verkleinert", thumbnailCount));
+            using var recorder = Journal.Begin(L.F("{0} thumbnails downscaled", thumbnailCount));
             foreach (var (file, thumbnails) in candidates)
             {
                 try
@@ -240,9 +241,9 @@ public partial class MainViewModel
                 }
             }
         });
-        StatusMessage = L.F("{0} Vorschaubild(er) verkleinert, {1} gespart.", downscaled, Formatting.Size(saved)) +
-                        (skipped > 0 ? " " + L.F("{0} mit Transparenz übersprungen.", skipped) : "") +
-                        (errors.Count > 0 ? " " + L.F("{0} Fehler: {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + " " + UndoHint;
+        StatusMessage = L.F("{0} thumbnail(s) downscaled, {1} saved.", downscaled, Formatting.Size(saved)) +
+                        (skipped > 0 ? " " + L.F("{0} with transparency skipped.", skipped) : "") +
+                        (errors.Count > 0 ? " " + L.F("{0} error(s): {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") + " " + UndoHint;
         AfterChange();
     }
 }

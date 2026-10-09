@@ -54,13 +54,13 @@ public static class PatchTracker
 
                 if (file.Kind == ModFileKind.Script)
                 {
-                    result.Add(new AtRiskFile(mod, file, L.T("Skript-Mod älter als das Update")));
+                    result.Add(new AtRiskFile(mod, file, L.T("Script mod older than the update")));
                     continue;
                 }
 
                 int logic = file.Resources.Count(r => LogicTypes.Contains(r.Key.Type));
                 if (logic > 0)
-                    result.Add(new AtRiskFile(mod, file, L.F("Ändert Spiel-Logik ({0} Tuning-Ressourcen), älter als das Update", logic)));
+                    result.Add(new AtRiskFile(mod, file, L.F("Changes game logic ({0} tuning resources), older than the update", logic)));
             }
         }
         return result;

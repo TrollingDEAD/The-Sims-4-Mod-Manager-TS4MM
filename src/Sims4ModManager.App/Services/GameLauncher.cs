@@ -11,8 +11,13 @@ public static class GameLauncher
 {
     private const string ExecutableRelative = @"Game\Bin\TS4_x64.exe";
 
-    /// <summary>Folder the user chose in the "Spiel" tab; wins over detection.</summary>
+    /// <summary>Folder the user chose in the "Game" tab; wins over detection.</summary>
     public static string? PreferredInstallFolder { get; set; }
+
+    // Detection result cache: callers (UI bindings) ask often, the registry scan is comparatively expensive.
+    private static readonly object CacheLock = new();
+    private static string? _cachedFolder;
+    private static DateTime _notFoundUntilUtc;
 
     /// <summary>Install folder: the user's choice, else the registry (EA app/Origin, uninstall entries) or the default Steam path.</summary>
     public static string? FindInstallFolder()
@@ -20,13 +25,29 @@ public static class GameLauncher
         if (PreferredInstallFolder is { } preferred && Directory.Exists(Path.Combine(preferred, "Data")))
             return preferred;
 
+        lock (CacheLock)
+        {
+            if (_cachedFolder is not null && HasExecutable(_cachedFolder))
+                return _cachedFolder;
+            if (_cachedFolder is null && DateTime.UtcNow < _notFoundUntilUtc)
+                return null;
+
+            _cachedFolder = DetectInstallFolder();
+            _notFoundUntilUtc = _cachedFolder is null ? DateTime.UtcNow.AddSeconds(30) : DateTime.MinValue;
+            return _cachedFolder;
+        }
+    }
+
+    private static string? DetectInstallFolder()
+    {
         foreach (var (hive, key) in new[]
                  {
                      (Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Maxis\The Sims 4"),
                      (Registry.LocalMachine, @"SOFTWARE\Maxis\The Sims 4")
                  })
         {
-            if (hive.OpenSubKey(key)?.GetValue("Install Dir") is string dir && HasExecutable(dir))
+            using var subKey = hive.OpenSubKey(key);
+            if (subKey?.GetValue("Install Dir") is string dir && HasExecutable(dir))
                 return dir;
         }
 
@@ -57,7 +78,7 @@ public static class GameLauncher
     {
         string? exe = FindExecutable();
         if (exe is null)
-            return L.T("Die Sims 4-Installation wurde nicht gefunden.");
+            return L.T("The Sims 4 installation was not found.");
         try
         {
             Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = true });

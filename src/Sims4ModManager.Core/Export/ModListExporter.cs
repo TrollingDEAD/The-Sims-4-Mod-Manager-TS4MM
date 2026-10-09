@@ -32,16 +32,16 @@ public static class ModListExporter
         var disabled = mods.Where(m => !m.IsEnabled && !m.IsPartiallyEnabled).ToList();
         var scripts = enabled.Where(m => m.ContainsScript).ToList();
 
-        sb.AppendLine(L.T("Sims 4 – Mod-Liste"));
-        sb.AppendLine(L.F("Erstellt: {0}", DateTime.Now.ToString("g", L.Culture)) +
-                      (gameVersion is null ? "" : L.F(" · Spielversion {0}", gameVersion)));
-        sb.AppendLine(L.F("{0} Mods ({1} aktiv, {2} deaktiviert), davon {3} mit Skripten, {4} gesamt",
+        sb.AppendLine(L.T("Sims 4 mod list"));
+        sb.AppendLine(L.F("Created: {0}", DateTime.Now.ToString("g", L.Culture)) +
+                      (gameVersion is null ? "" : L.F(" · game version {0}", gameVersion)));
+        sb.AppendLine(L.F("{0} mods ({1} active, {2} disabled), {3} with scripts, {4} total",
             mods.Count, enabled.Count, disabled.Count, scripts.Count, FormatSize(mods.Sum(m => m.TotalSizeBytes))));
         sb.AppendLine();
 
         if (scripts.Count > 0)
         {
-            sb.AppendLine(L.F("Skript-Mods ({0}):", scripts.Count));
+            sb.AppendLine(L.F("Script mods ({0}):", scripts.Count));
             foreach (var mod in scripts)
                 sb.AppendLine($"  - {Describe(mod)}");
             sb.AppendLine();
@@ -49,15 +49,15 @@ public static class ModListExporter
 
         var others = enabled.Where(m => !m.ContainsScript).ToList();
         sb.AppendLine(scripts.Count > 0
-            ? L.F("Weitere aktive Mods & CC ({0}):", others.Count)
-            : L.F("Aktive Mods & CC ({0}):", others.Count));
+            ? L.F("Other active mods & CC ({0}):", others.Count)
+            : L.F("Active mods & CC ({0}):", others.Count));
         foreach (var mod in others)
             sb.AppendLine($"  - {Describe(mod)}");
 
         if (disabled.Count > 0)
         {
             sb.AppendLine();
-            sb.AppendLine(L.F("Deaktiviert ({0}):", disabled.Count));
+            sb.AppendLine(L.F("Disabled ({0}):", disabled.Count));
             foreach (var mod in disabled)
                 sb.AppendLine($"  - {Describe(mod)}");
         }
@@ -66,27 +66,27 @@ public static class ModListExporter
 
     private static string Describe(ModEntry mod)
     {
-        string files = mod.IsFolder ? L.F(", {0} Dateien", mod.Files.Count) : "";
-        string partial = mod.IsPartiallyEnabled ? L.T(", teilweise aktiv") : "";
+        string files = mod.IsFolder ? L.F(", {0} files", mod.Files.Count) : "";
+        string partial = mod.IsPartiallyEnabled ? L.T(", partially enabled") : "";
         return $"{mod.DisplayName} ({FormatSize(mod.TotalSizeBytes)}, {mod.LastModifiedUtc.ToLocalTime():d}{files}{partial})";
     }
 
     private static string RenderCsv(IReadOnlyList<ModEntry> mods)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(L.T("Name;Status;Art;Inhalt;Dateien;Größe (Bytes);Geändert;Pfad"));
+        sb.AppendLine(L.T("Name;Status;Type;Content;Files;Size (Bytes);Modified;Path"));
         foreach (var mod in mods)
         {
-            string status = mod.IsEnabled ? L.T("aktiv") : mod.IsPartiallyEnabled ? L.T("teilweise") : L.T("deaktiviert");
+            string status = mod.IsEnabled ? L.T("active") : mod.IsPartiallyEnabled ? L.T("partial") : L.T("disabled");
             string content = (mod.ContainsPackage, mod.ContainsScript) switch
             {
-                (true, true) => L.T("Package + Skript"),
+                (true, true) => L.T("Package + script"),
                 (true, false) => L.T("Package"),
-                (false, true) => L.T("Skript"),
+                (false, true) => L.T("Script"),
                 _ => "-"
             };
             sb.AppendLine(string.Join(';',
-                Csv(mod.DisplayName), status, mod.IsFolder ? L.T("Ordner") : L.T("Datei"), content,
+                Csv(mod.DisplayName), status, mod.IsFolder ? L.T("Folder") : L.T("File"), content,
                 mod.Files.Count.ToString(CultureInfo.InvariantCulture),
                 mod.TotalSizeBytes.ToString(CultureInfo.InvariantCulture),
                 mod.LastModifiedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),

@@ -11,8 +11,22 @@ public partial class MergeWindow : FluentWindow
         DataContext = viewModel;
         viewModel.CloseRequested += merged =>
         {
-            DialogResult = merged;
+            if (viewModel.IsBusy)
+                return; // never close while the merge is still writing files
+            try
+            {
+                DialogResult = merged;
+            }
+            catch (InvalidOperationException)
+            {
+                // Window already closed or not shown as a dialog.
+            }
             Close();
+        };
+        Closing += (_, e) =>
+        {
+            if (viewModel.IsBusy)
+                e.Cancel = true;
         };
     }
 }

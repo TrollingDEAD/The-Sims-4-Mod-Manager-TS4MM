@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-10-09
+
 ### Added
 
 - Notification history: a bell icon in the title bar (next to the keyboard-shortcuts button) opens a
@@ -123,9 +125,64 @@ adheres to [Semantic Versioning](https://semver.org/).
   CVEs). Closes the "debloating unused resources" item from
   [docs/ROADMAP.md](docs/ROADMAP.md#mod-management) (texture downscaling already closed; script
   merging remains open).
+- Conflicts: a "Dismiss" button hides a reviewed conflict group so it stops counting and surfacing on
+  every rescan (no mod file is touched; it reappears automatically if another mod joins the
+  overlap), and a new "Dismissed" list restores it. Applied resolutions are remembered too, so the
+  resolver no longer re-proposes them after adding mods. Stored in `conflict-decisions.json`
+  (`ConflictDecisionStore`). Closes the "ignore this conflict" and "conflict resolution history"
+  items from [docs/ROADMAP.md](docs/ROADMAP.md#conflict-resolution).
+- Verify-after-write: moves, enable/disable, merges, installs, conflict fixes and backup copies are
+  re-checked on disk (target exists with the expected size, source gone, written packages re-parsed)
+  via the new `FileOperationVerifier`. A failed operation is rolled back where possible, reported,
+  and never added to the undo history. Closes the item from
+  [docs/ROADMAP.md](docs/ROADMAP.md#safety--reliability).
+- Backup integrity check: the newest save backup is read back in full after each automatic backup
+  and at most weekly otherwise (`BackupVerifier`, `AppSettings.LastBackupVerifyUtc`); a damaged
+  backup raises an error toast. Closes the item from
+  [docs/ROADMAP.md](docs/ROADMAP.md#safety--reliability).
+- Overview: file-count budget (warns above 2,000 enabled files or after a sudden jump since the
+  previous run), a startup-scan-time trend line ("last scan vs. average of the last 10 runs") with a
+  warning on a sustained slowdown, both from the new `ModBudget`/`scan-history.json`. The Play button
+  appends the active script-mod count (with a note above 30) to its status message, without any new
+  dialog. Closes three items and part of "before you hit Play" in
+  [docs/ROADMAP.md](docs/ROADMAP.md#game-performance--optimization-the-players-game).
 
 ### Fixed
 
+- Saving a mod's note no longer drops its Favorite flag (the note was rebuilt from scratch); unsaved
+  note edits are also saved before bulk changes or "Move to collection" replace the Details panel.
+- Stale mod scans can no longer overwrite newer results, and rapid enable/disable clicks are
+  processed one after another with errors caught instead of escaping an `async void` handler.
+- The Merge and Sort windows can no longer be closed while they are working (closing mid-run threw
+  an `InvalidOperationException` after the changes had already been applied).
+- The loading overlay on the Library and Overview tabs no longer sticks when the Tray or Mods folder
+  is missing; overlapping Catalog refreshes no longer scan with the shared scanner in parallel.
+- The scheduled save backup reads the saves itself and no longer starts a new interval when it
+  backed up nothing. Restoring a save reports I/O errors instead of failing unhandled.
+- "Play" only reports the profile as applied when it was; clearing the cache, copying the mod list to
+  the clipboard, creating a collection, importing a backup and "disable culprit" catch their errors.
+- Startup errors in the main window no longer leave the splash screen as a zombie window; the app
+  shuts down with a message instead. `error.log` is rotated at 1 MB.
+- App self-update: the beta-channel toggle is locked during a download, and the update check no longer
+  leaves unobserved exceptions.
+- Concurrent settings writes (`JsonFile`/`AppSettingsStore.TryUpdate`) no longer lose changes or collide
+  on a shared `.tmp` file (per-path lock, unique temp names).
+- Change journal: the manifest is saved immediately for deletes, replaces and copies and every 10
+  moves (was 50), so an interrupted action can be undone more completely. A partially failed undo
+  stays retryable instead of being marked undone; `CopyIn` cleans up its temp file.
+- Moving or sorting a folder-style mod rolls back the files already moved when one fails, instead of
+  leaving the mod split across two folders.
+- Importing a corrupt or newer-format portable backup is rejected before anything is applied.
+- A corrupt or truncated RefPack/zlib resource, a truncated save, or a bad `.trayitem` now yields a
+  clean skip instead of an `IndexOutOfRange`/`Overflow`/`OutOfMemory` exception that aborted whole
+  scans.
+- Tray library: a `.trayitem` can no longer claim another household's files by naming its Sim ID.
+- Catalog scan: the cache is saved even when the scan is cancelled or fails, and one unreadable file
+  no longer aborts the whole scan.
+- Tray backup/export clean up their `.tmp` file on failure and write ZIP exports atomically.
+- Cache cleaning deletes the regenerable cache files directly instead of copying them into the change
+  journal; at the default "clear before play" setting the journal used to fill with cache copies and
+  push real undo points out. The cache message no longer promises an undo.
 - Mods tab: when no mod was selected, the Details panel's "Select a mod..." placeholder text
   overlapped illegibly with the (still-visible, disabled) "Show in Explorer"/"Make collection"
   buttons and empty Notes fields underneath it, since only the placeholder text's own visibility
@@ -139,10 +196,18 @@ adheres to [Semantic Versioning](https://semver.org/).
   screenshotting the Conflicts/Solutions/Resources sub-tabs for the same pass. Fixed in
   [ResolutionProposalViewModel.cs](src/Sims4ModManager.App/ViewModels/ResolutionProposalViewModel.cs)
   and [ResourceTypeCatalog.cs](src/Sims4ModManager.Core/ResourceTypeCatalog.cs), with matching
-  translations added to [en.json](src/Sims4ModManager.Core/Localization/en.json).
+  translations added to `en.json` (since replaced by `de.json`).
 
 ### Changed
 
+- English is now the source language of every UI text (code, XAML and documentation). German is an
+  optional translation shipped as [de.json](src/Sims4ModManager.Core/Localization/de.json) (English
+  text -> German), replacing `en.json` (German text -> English). Behavior for users is unchanged:
+  English is the default and German stays selectable via the EN/DE button or the setup wizard; a
+  text missing from the German dictionary falls back to English. Contributors now write English in
+  `L.T`/`L.F` and add the German entry to `de.json` (see [CONTRIBUTING.md](CONTRIBUTING.md#localization)).
+- Documentation translated to English: `docs/Funktionsplan.md` is now
+  [docs/FeaturePlan.md](docs/FeaturePlan.md), and quoted UI labels in the docs use the English names.
 - Reworked [docs/ROADMAP.md](docs/ROADMAP.md): substantially expanded with new areas (community
   mod-tracking integration via TS4 Mod Hound, load order & shareable collections, game-performance/
   optimization tooling distinct from the app's own performance, workflow automation, fun/
@@ -171,6 +236,64 @@ adheres to [Semantic Versioning](https://semver.org/).
   only precise byte-level spec lives in GPLv3-licensed code this MIT-licensed project shouldn't port
   from - mirroring the same caution `CasPartReader.cs` already applies to that resource's drift-prone
   flag block. No code changed.
+
+### Security
+
+- CurseForge downloads are https-only, size-limited (file length, max. 2 GB) and verified against the
+  API's file length and fingerprint before install; partial files are deleted on failure, and an
+  update only removes the old files after the new download verified. Fingerprint (MurmurHash2) is an
+  integrity check, not an authenticity guarantee.
+- "Move to collection" validates the target name (no `..`, rooted paths or invalid characters), so a
+  mod can no longer be moved out of the Mods folder via a crafted collection name.
+- Archive extraction (Tray install) is limited to 8 GB and 50,000 entries across nested archives, and
+  the staging folder is cleaned up on abort (zip-bomb / disk-fill protection). The existing zip-slip
+  check is unchanged.
+- zlib and RefPack decompression is bounded (declared `MemorySize`, max. 256 MB) with input bounds
+  checks; `.trayitem`/blueprint files over 64 MB and script/tuning entries over 20 MB in the
+  dependency check are skipped instead of being read into memory.
+- Folder scans, cache cleaning and Tray backups skip junctions/symlinks (no cycles, duplicates or
+  deleting outside the intended folder).
+- The app runs as a single instance (named mutex; a restart waits for the old instance), so two
+  instances can no longer overwrite each other's settings, notes and profiles.
+- An invalid CurseForge API key (e.g. a pasted line break) produces a clear error instead of a
+  `FormatException` on every use; the key is sent per request and never to the CDN.
+
+### Performance
+
+- Conflict resolution: resource key sets are cached per file and pairs are only formed across
+  different mods (previously rebuilt per pair / all pairs per item). Expected to help on large mod
+  sets; not benchmarked.
+- Conflict detection hashes with at most 4 threads and can be cancelled.
+- CurseForge access reuses shared `HttpClient` instances instead of creating one per action.
+- The game install folder lookup (registry scan) is cached instead of re-run by every binding read;
+  its registry handles are disposed.
+
+### Dependencies
+
+- Test project: `Microsoft.NET.Test.Sdk` 17.8.0 → 17.14.1, `xunit` 2.5.3 → 2.9.3,
+  `xunit.runner.visualstudio` 2.5.3 → 3.1.4. This removes two transitive packages with known
+  high-severity advisories (`System.Net.Http` 4.3.0, `System.Text.RegularExpressions` 4.3.0) from
+  `dotnet list package --vulnerable`. Test-only; shipped binaries are unaffected. `dotnet list package
+  --vulnerable --include-transitive` now reports nothing for all three projects.
+
+### Tests
+
+- 43 more tests (252 → 295), including conflict decision store (7), verify-after-write and backup
+  verification (15) and mod budget/scan trend (15). The WPF wiring of these features is
+  build-checked only, not driven in the running app.
+- 33 new tests (219 → 252) for RefPack/zlib bounds, archive limits, zip-slip, Tray claiming, collection
+  name validation, move rollback, journal persistence and retryable undo, parallel settings writes,
+  backup validation, CurseForge download verification (https, length, fingerprint, cancellation),
+  resolver pairing and detector/scanner cancellation.
+
+### Known limitations (not fixed)
+
+- Backups imported from another person still apply their "trusted scripts" list without asking.
+- No global busy gate: a drag-and-drop install can overlap a CurseForge update; closing the window
+  does not wait for a running file operation; deleting a profile asks for no confirmation.
+- Hashing and texture/thumbnail tools still buffer whole resources in memory and are not cancellable;
+  `PackageMerger` keeps all source files open until the write finishes.
+- A second app instance exits silently instead of bringing the first window to the front.
 
 ## [1.3.0] - 2026-09-29
 
@@ -351,7 +474,8 @@ Initial public release.
 - **Global search**, **light/dark theme**, **German/English UI**, and a **first-run setup
   assistant**.
 
-[Unreleased]: https://github.com/TrollingDEAD/The-Sims-4-Mod-Manager-TS4MM/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/TrollingDEAD/The-Sims-4-Mod-Manager-TS4MM/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/TrollingDEAD/The-Sims-4-Mod-Manager-TS4MM/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/TrollingDEAD/The-Sims-4-Mod-Manager-TS4MM/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/TrollingDEAD/The-Sims-4-Mod-Manager-TS4MM/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/TrollingDEAD/The-Sims-4-Mod-Manager-TS4MM/compare/v1.0.1...v1.1.0

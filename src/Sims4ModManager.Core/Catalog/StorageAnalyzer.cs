@@ -41,7 +41,7 @@ public static class StorageAnalyzer
         var byCategory = mods.GroupBy(category)
             .Select(g => new StorageBucket(g.Key, g.Sum(m => m.TotalSizeBytes), g.Count()))
             .OrderByDescending(b => b.Bytes).ToList();
-        var byCreator = mods.GroupBy(m => creator(m) ?? L.T("(unbekannt)"))
+        var byCreator = mods.GroupBy(m => creator(m) ?? L.T("(unknown)"))
             .Select(g => new StorageBucket(g.Key, g.Sum(m => m.TotalSizeBytes), g.Count()))
             .OrderByDescending(b => b.Bytes).ToList();
 

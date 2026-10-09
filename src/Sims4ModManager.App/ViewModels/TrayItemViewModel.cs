@@ -21,10 +21,10 @@ public sealed partial class TrayItemViewModel : CommunityToolkit.Mvvm.ComponentM
         SortDate = metadata?.CreatedUtc ?? item.LastWriteUtc;
 
         var details = new List<string>();
-        if (metadata?.LotSize is { } size) details.Add(L.F("Grundstück {0}×{1}", size.Width, size.Depth));
+        if (metadata?.LotSize is { } size) details.Add(L.F("Lot {0}×{1}", size.Width, size.Depth));
         if (metadata?.Sims.Count > 0) details.Add(L.F("{0} Sim(s)", metadata.Sims.Count));
-        details.Add(L.F("{0} Datei(en), {1}", item.Files.Count, FormatSize(item.TotalSizeBytes)));
-        if (metadata is { Downloads: > 0 }) details.Add(L.F("{0} Downloads, {1} Favoriten", metadata.Downloads, metadata.Favorites));
+        details.Add(L.F("{0} file(s), {1}", item.Files.Count, FormatSize(item.TotalSizeBytes)));
+        if (metadata is { Downloads: > 0 }) details.Add(L.F("{0} downloads, {1} favorites", metadata.Downloads, metadata.Favorites));
         DetailsLabel = string.Join(" · ", details);
 
         // Gallery tags come as "a,b,c" - show them as hashtags so they can wrap between words.
@@ -36,12 +36,12 @@ public sealed partial class TrayItemViewModel : CommunityToolkit.Mvvm.ComponentM
             : string.Join(" ", tags.Take(12).Select(t => "#" + t)) + (tags.Count > 12 ? $" … (+{tags.Count - 12})" : "");
 
         DisabledCcCount = cc.Count(r => !r.IsEnabled);
-        CcLabel = cc.Count == 0 ? "–" : DisabledCcCount == 0 ? cc.Count.ToString() : L.F("{0} ({1} aus)", cc.Count, DisabledCcCount);
+        CcLabel = cc.Count == 0 ? "–" : DisabledCcCount == 0 ? cc.Count.ToString() : L.F("{0} ({1} off)", cc.Count, DisabledCcCount);
 
         IsComplete = item.IsComplete;
         StatusLabel = item.IsComplete
-            ? (DisabledCcCount > 0 ? L.T("CC deaktiviert") : "OK")
-            : L.T("Unvollständig");
+            ? (DisabledCcCount > 0 ? L.T("CC disabled") : "OK")
+            : L.T("Incomplete");
         ProblemsLabel = string.Join(Environment.NewLine, item.Problems);
         FileNames = item.Files.Select(System.IO.Path.GetFileName).ToList()!;
     }
@@ -75,18 +75,18 @@ public sealed partial class TrayItemViewModel : CommunityToolkit.Mvvm.ComponentM
     {
         string packs = string.Join(", ", check.RequiredPacks.Select(p => p.DisplayName));
         if (check.PacksComplete)
-            PacksLabel = check.RequiredPacks.Count == 0 ? L.T("Benötigte Packs: nur Basisspiel") : L.F("Benötigte Packs: {0}", packs);
+            PacksLabel = check.RequiredPacks.Count == 0 ? L.T("Required packs: base game only") : L.F("Required packs: {0}", packs);
         else
             PacksLabel = check.RequiredPacks.Count == 0
-                ? L.T("Benötigte Packs: bei Grundstücken und Räumen nicht sicher prüfbar")
-                : L.F("Benötigte Packs (mindestens): {0}", packs);
+                ? L.T("Required packs: cannot be checked reliably for lots and rooms")
+                : L.F("Required packs (at least): {0}", packs);
         HasMissing = check.MissingCount > 0;
         if (!check.MissingCheckSupported)
-            MissingLabel = Model.Type == TrayItemType.Household ? string.Empty : L.T("Fehlender CC: wird nur bei Haushalten geprüft");
+            MissingLabel = Model.Type == TrayItemType.Household ? string.Empty : L.T("Missing CC: only checked for households");
         else if (check.MissingCount == 0)
-            MissingLabel = L.T("Fehlender CC: keiner – alles vorhanden");
+            MissingLabel = L.T("Missing CC: none – everything is there");
         else
-            MissingLabel = L.F("Nicht gefunden: {0} Teil(e) ({1}) – weder in den Mods noch im Spiel. Fehlender CC oder ein nicht installiertes Pack.",
+            MissingLabel = L.F("Not found: {0} part(s) ({1}) – neither in the mods nor in the game. Missing CC or a pack that is not installed.",
                 check.MissingCount, string.Join(", ", check.MissingCategories));
     }
 
@@ -95,10 +95,10 @@ public sealed partial class TrayItemViewModel : CommunityToolkit.Mvvm.ComponentM
 
     internal static string FormatType(TrayItemType type) => type switch
     {
-        TrayItemType.Household => L.T("Haushalt"),
-        TrayItemType.Lot => L.T("Grundstück"),
-        TrayItemType.Room => L.T("Raum"),
-        _ => L.T("Unbekannt")
+        TrayItemType.Household => L.T("Household"),
+        TrayItemType.Lot => L.T("Lot"),
+        TrayItemType.Room => L.T("Room"),
+        _ => L.T("Unknown")
     };
 
     internal static string FormatSize(long bytes)
@@ -124,7 +124,7 @@ public sealed class TrayCcReferenceViewModel
         FileLabel = reference.Mod.IsFolder ? reference.File.RelativePathInMod : string.Empty;
         CategoriesLabel = string.Join(", ", reference.Categories);
         CountLabel = reference.ResourceCount.ToString();
-        StatusLabel = reference.IsEnabled ? L.T("Aktiv") : L.T("Deaktiviert");
+        StatusLabel = reference.IsEnabled ? L.T("Active") : L.T("Disabled");
         IsEnabled = reference.IsEnabled;
     }
 

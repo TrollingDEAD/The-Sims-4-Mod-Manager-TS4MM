@@ -32,18 +32,18 @@ public sealed record SortPlan(string ModsPath, IReadOnlyList<SortMove> Moves, IR
 public sealed record SortResult(int MovedMods, IReadOnlyList<string> Errors);
 
 /// <summary>
-/// Sorts the Mods folder into collection folders by content ("CAS - Haare", "Objekte", "Skript-Mods" …)
+/// Sorts the Mods folder into collection folders by content ("CAS - Haare", "Objects", "Script mods" …)
 /// and optionally creator. Collections are marked with <see cref="ModScanner.CollectionMarker"/>, so each
 /// mod stays its own entry (and keeps its ID - profiles and notes survive). The game's depth rules are
 /// respected: script files stay at most one folder deep, packages at most five.
 /// </summary>
 public static class ModSorter
 {
-    public const string ScriptFolder = "Skript-Mods";
+    public const string ScriptFolder = "Script mods";
 
-    internal const string MarkerText =
-        "Sammelordner des Sims 4 Mod Managers: jede Datei und jeder Unterordner hier ist ein eigener Mod.\r\n" +
-        "Wird diese Datei gelöscht, gilt der Ordner wieder als ein einziger Mod. Das Spiel ignoriert sie.\r\n";
+    internal static string MarkerText => L.T(
+        "Collection folder of the Sims 4 Mod Manager: every file and subfolder here is its own mod.\r\n" +
+        "If this file is deleted, the folder counts as a single mod again. The game ignores it.\r\n");
 
     public static SortPlan Plan(string modsPath, IReadOnlyList<SortInput> inputs, SortOptions options)
     {
@@ -61,17 +61,17 @@ public static class ModSorter
             var mod = input.Mod;
             if (mod.Collection.Length > 0 && !options.Resort)
             {
-                skipped.Add(new SortSkip(mod, L.T("bereits einsortiert")));
+                skipped.Add(new SortSkip(mod, L.T("already sorted")));
                 continue;
             }
             if (mod.IsFolder && !options.IncludeFolders)
             {
-                skipped.Add(new SortSkip(mod, L.T("Ordner (Sets) werden nicht verschoben")));
+                skipped.Add(new SortSkip(mod, L.T("folders (sets) are not moved")));
                 continue;
             }
             if (mod.IsFolder && mod.ContainsScript)
             {
-                skipped.Add(new SortSkip(mod, L.T("Skript-Mod-Ordner bleibt, wo er ist (.ts4script darf höchstens 1 Ordner tief liegen)")));
+                skipped.Add(new SortSkip(mod, L.T("script mod folder stays where it is (.ts4script may be at most 1 folder deep)")));
                 continue;
             }
 
@@ -84,7 +84,7 @@ public static class ModSorter
 
             if (string.Equals(mod.Collection, target, StringComparison.OrdinalIgnoreCase))
             {
-                skipped.Add(new SortSkip(mod, L.T("liegt schon im richtigen Ordner")));
+                skipped.Add(new SortSkip(mod, L.T("already in the right folder")));
                 continue;
             }
 
@@ -92,7 +92,7 @@ public static class ModSorter
             int innerDepth = mod.IsFolder ? 1 + mod.Files.Max(f => f.RelativePathInMod.Count(c => c == Path.DirectorySeparatorChar)) : 0;
             if (targetDepth + innerDepth > ModFolderHealth.MaxPackageDepth)
             {
-                skipped.Add(new SortSkip(mod, L.T("Ordnerstruktur wäre zu tief (das Spiel lädt höchstens 5 Ordner tief)")));
+                skipped.Add(new SortSkip(mod, L.T("folder structure would be too deep (the game loads at most 5 folders deep)")));
                 continue;
             }
 
@@ -100,7 +100,7 @@ public static class ModSorter
             string destination = Path.Combine(modsPath, target, name);
             if (!taken.Add(destination) || File.Exists(destination) || Directory.Exists(destination))
             {
-                skipped.Add(new SortSkip(mod, L.F("im Zielordner „{0}“ gibt es schon „{1}“", target, name)));
+                skipped.Add(new SortSkip(mod, L.F("“{1}” already exists in the target folder “{0}”", target, name)));
                 continue;
             }
 
@@ -120,6 +120,7 @@ public static class ModSorter
 
         foreach (var move in plan.Moves)
         {
+            int opsBefore = recorder.OperationCount;
             try
             {
                 string targetDir = Path.Combine(plan.ModsPath, move.TargetFolder);
@@ -141,6 +142,7 @@ public static class ModSorter
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                recorder.RollbackMoves(opsBefore);
                 errors.Add($"{move.Mod.DisplayName}: {ex.Message}");
             }
         }

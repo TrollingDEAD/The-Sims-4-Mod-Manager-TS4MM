@@ -21,7 +21,7 @@ public sealed class HealthReport
 
 /// <summary>
 /// Runs every check (game settings, patch, cache, OneDrive, folder rules) and returns the findings
-/// ordered by severity - the data behind the "Übersicht" page.
+/// ordered by severity - the data behind the "Overview" page.
 /// </summary>
 public static class HealthCheck
 {
@@ -30,7 +30,8 @@ public static class HealthCheck
         $"{ModFileNaming.GetEffectiveFileName(Path.GetFileName(file.AbsolutePath))}|{file.SizeBytes}";
 
     public static HealthReport Run(string modsPath, IReadOnlyList<ModEntry> mods, string? lastSeenGameVersion,
-        IReadOnlyCollection<string>? trustedScripts = null, Action<string>? trustScript = null)
+        IReadOnlyCollection<string>? trustedScripts = null, Action<string>? trustScript = null,
+        ScanSample? previousRun = null, IReadOnlyList<ScanSample>? scanHistory = null)
     {
         var issues = new List<HealthIssue>();
         string? dataFolder = ModsFolderLocator.TryGetGameDataFolder(modsPath)?.Path;
@@ -45,11 +46,11 @@ public static class HealthCheck
             issues.Add(new HealthIssue
             {
                 Id = "game-running",
-                Category = L.T("Spiel"),
+                Category = L.T("Game"),
                 Severity = HealthSeverity.Warning,
-                Title = L.T("Sims 4 läuft gerade"),
-                Description = L.T("Änderungen an Mods wirken erst nach einem Neustart des Spiels und schlagen bei geöffneten Dateien fehl. ") +
-                              L.T("Am besten das Spiel vorher beenden.")
+                Title = L.T("The Sims 4 is running right now"),
+                Description = L.T("Changes to mods only take effect after restarting the game and fail for files that are open. ") +
+                              L.T("Best close the game first.")
             });
 
         if (dataFolder is not null)
@@ -73,12 +74,12 @@ public static class HealthCheck
                 issues.Add(new HealthIssue
                 {
                     Id = "cache-stale",
-                    Category = L.T("Spiel"),
+                    Category = L.T("Game"),
                     Severity = HealthSeverity.Info,
-                    Title = L.T("Spiel-Cache veraltet"),
-                    Description = L.T("Seit der letzten Leerung des Caches wurden Mods geändert. Alte Vorschaubilder oder fehlender CC im Spiel ") +
-                                  L.T("lassen sich durch Leeren beheben – das Spiel baut den Cache beim nächsten Start neu auf."),
-                    FixLabel = L.T("Cache leeren"),
+                    Title = L.T("Game cache outdated"),
+                    Description = L.T("Mods have changed since the cache was last cleared. Old thumbnails or missing CC in the game ") +
+                                  L.T("can be fixed by clearing it – the game rebuilds the cache at the next start."),
+                    FixLabel = L.T("Clear cache"),
                     IsSafeToFixInBulk = true,
                     Fix = r => HealthFixResult.From(CacheCleaner.Clear(folder, r), new List<string>())
                 });
@@ -88,6 +89,7 @@ public static class HealthCheck
         }
 
         issues.AddRange(ModFolderHealth.Inspect(modsPath));
+        issues.AddRange(ModBudget.Inspect(ModBudget.Count(mods), previousRun, scanHistory));
         issues.AddRange(CheckDependencies(mods));
         issues.AddRange(CheckScripts(mods, trustedScripts ?? Array.Empty<string>(), trustScript));
 
@@ -109,12 +111,12 @@ public static class HealthCheck
             yield return new HealthIssue
             {
                 Id = "mods-disabled-in-game",
-                Category = L.T("Spiel"),
+                Category = L.T("Game"),
                 Severity = HealthSeverity.Error,
-                Title = L.T("Mods sind im Spiel ausgeschaltet"),
-                Description = L.T("In den Spieloptionen ist „Benutzerdefinierte Inhalte und Mods aktivieren“ aus – das passiert oft nach Updates. ") +
-                              L.T("Kein Mod und kein CC wird geladen."),
-                FixLabel = L.T("Im Spiel einschalten"),
+                Title = L.T("Mods are turned off in the game"),
+                Description = L.T("“Enable Custom Content and Mods” is turned off in the game options – this often happens after updates. ") +
+                              L.T("No mods and no CC are loaded."),
+                FixLabel = L.T("Turn on in game"),
                 IsSafeToFixInBulk = true,
                 Fix = r => SetOption(dataFolder, GameOptions.ModsDisabledKey, false, r)
             };
@@ -124,11 +126,11 @@ public static class HealthCheck
             yield return new HealthIssue
             {
                 Id = "script-mods-disabled-in-game",
-                Category = L.T("Spiel"),
+                Category = L.T("Game"),
                 Severity = HealthSeverity.Error,
-                Title = L.T("Skript-Mods sind im Spiel ausgeschaltet"),
-                Description = L.T("„Skript-Mods erlaubt“ ist aus, obwohl Skript-Mods installiert sind – z. B. MC Command Center oder WickedWhims funktionieren so nicht."),
-                FixLabel = L.T("Skript-Mods erlauben"),
+                Title = L.T("Script mods are turned off in the game"),
+                Description = L.T("“Script mods allowed” is off although script mods are installed – e.g. MC Command Center or WickedWhims don't work like this."),
+                FixLabel = L.T("Allow script mods"),
                 IsSafeToFixInBulk = true,
                 Fix = r => SetOption(dataFolder, GameOptions.ScriptModsEnabledKey, true, r)
             };
@@ -137,11 +139,11 @@ public static class HealthCheck
             yield return new HealthIssue
             {
                 Id = "mod-list-at-startup",
-                Category = L.T("Spiel"),
+                Category = L.T("Game"),
                 Severity = HealthSeverity.Info,
-                Title = L.T("CC-Liste beim Spielstart"),
-                Description = L.T("Das Spiel zeigt beim Start die Liste aller Mods an. Bei vielen Mods verlängert das den Start spürbar."),
-                FixLabel = L.T("Liste ausschalten"),
+                Title = L.T("CC list at game start"),
+                Description = L.T("The game shows the list of all mods at start. With many mods this noticeably slows down the start."),
+                FixLabel = L.T("Turn list off"),
                 IsSafeToFixInBulk = true,
                 Fix = r => SetOption(dataFolder, GameOptions.ShowModListKey, false, r)
             };
@@ -157,13 +159,13 @@ public static class HealthCheck
             yield return new HealthIssue
             {
                 Id = "dependency-" + problem.Library.ModulePrefix,
-                Category = L.T("Abhängigkeiten"),
+                Category = L.T("Dependencies"),
                 Severity = HealthSeverity.Error,
-                Title = missing ? L.F("„{0}“ fehlt", problem.Library.Name) : L.F("„{0}“ ist deaktiviert", problem.Library.Name),
-                Description = L.F("{0} Mod(s) brauchen {1} und funktionieren ohne nicht ({2}). ", problem.DependentMods.Count, problem.Library.Name, names) +
-                              (missing ? L.F("Bitte herunterladen – {0}.", problem.Library.DownloadHint) : L.T("Die Bibliothek ist installiert, aber ausgeschaltet.")),
+                Title = missing ? L.F("“{0}” missing", problem.Library.Name) : L.F("“{0}” is disabled", problem.Library.Name),
+                Description = L.F("{0} mod(s) need {1} and don't work without it ({2}). ", problem.DependentMods.Count, problem.Library.Name, names) +
+                              (missing ? L.F("Please download – {0}.", problem.Library.DownloadHint) : L.T("The library is installed but turned off.")),
                 Paths = problem.Dependents.Select(f => f.AbsolutePath).ToList(),
-                FixLabel = missing ? null : L.T("Bibliothek aktivieren"),
+                FixLabel = missing ? null : L.T("Enable library"),
                 IsSafeToFixInBulk = !missing,
                 Fix = missing || library is null ? null : r =>
                 {
@@ -187,17 +189,17 @@ public static class HealthCheck
             yield return new HealthIssue
             {
                 Id = "script-safety-" + key,
-                Category = L.T("Sicherheit"),
+                Category = L.T("Security"),
                 Severity = dangerous ? HealthSeverity.Error : HealthSeverity.Info,
                 Title = dangerous
-                    ? L.F("Möglicher Schadcode in „{0}“", Path.GetFileName(file.AbsolutePath))
-                    : L.F("Skript-Mod mit Systemzugriff: „{0}“", Path.GetFileName(file.AbsolutePath)),
-                Description = L.F("Der Skript-Mod {0}. ", string.Join(", ", result.Findings.Select(f => f.Description))) +
+                    ? L.F("Possible malicious code in “{0}”", Path.GetFileName(file.AbsolutePath))
+                    : L.F("Script mod with system access: “{0}”", Path.GetFileName(file.AbsolutePath)),
+                Description = L.F("The script mod {0}. ", string.Join(", ", result.Findings.Select(f => f.Description))) +
                               (dangerous
-                                  ? L.T("Das ist bei Sims-Mods nicht üblich. Nur behalten, wenn er sicher von einer offiziellen Seite des Erstellers stammt.")
-                                  : L.T("Bekannte Mods großer Ersteller tun das manchmal (z. B. für Update-Prüfungen). Wenn der Mod aus einer vertrauenswürdigen Quelle stammt, kann er als vertrauenswürdig markiert werden.")),
+                                  ? L.T("This is unusual for Sims mods. Only keep it if it definitely comes from an official page of the creator.")
+                                  : L.T("Well-known mods by big creators sometimes do this (e.g. for update checks). If the mod comes from a trustworthy source, it can be marked as trusted.")),
                 Paths = new[] { file.AbsolutePath },
-                FixLabel = dangerous ? L.T("Deaktivieren") : (trustScript is null ? null : L.T("Vertrauen")),
+                FixLabel = dangerous ? L.T("Disable") : (trustScript is null ? null : L.T("Trust")),
                 Fix = dangerous
                     ? r =>
                     {
@@ -216,7 +218,7 @@ public static class HealthCheck
     private static HealthFixResult SetOption(string dataFolder, string key, bool value, Backup.ChangeRecorder recorder)
     {
         if (GameInfo.IsGameRunning())
-            return HealthFixResult.From(0, new List<string> { L.T("Sims 4 läuft – bitte das Spiel zuerst beenden, sonst überschreibt es die Einstellung.") });
+            return HealthFixResult.From(0, new List<string> { L.T("The Sims 4 is running – please close the game first, otherwise it overwrites the setting.") });
 
         // modsdisabled is inverted; the other keys are stored as-is.
         GameOptions.Update(dataFolder, new Dictionary<string, bool> { [key] = value }, recorder);
@@ -228,12 +230,12 @@ public static class HealthCheck
         Id = "patch-at-risk",
         Category = L.T("Update"),
         Severity = HealthSeverity.Warning,
-        Title = L.F("Spiel-Update auf {0} – {1} Mod-Datei(en) gefährdet", GameInfo.ShortVersion(patch.CurrentVersion), atRisk.Count),
-        Description = L.F("Das Spiel wurde{0} aktualisiert. ", (patch.PreviousVersion is null ? "" : L.F(" von {0}", GameInfo.ShortVersion(patch.PreviousVersion)))) +
-                      L.T("Skript-Mods und Mods, die Spiel-Logik ändern, sind nach Updates oft kaputt, bis ihre Ersteller sie anpassen. ") +
-                      L.T("„Sicherer Modus“ deaktiviert sie, bis Updates vorliegen; normaler CC bleibt aktiv."),
+        Title = L.F("Game update to {0} – {1} mod file(s) at risk", GameInfo.ShortVersion(patch.CurrentVersion), atRisk.Count),
+        Description = L.F("The game was updated{0}. ", (patch.PreviousVersion is null ? "" : L.F(" by {0}", GameInfo.ShortVersion(patch.PreviousVersion)))) +
+                      L.T("Script mods and mods that change game logic are often broken after updates until their creators update them. ") +
+                      L.T("“Safe mode” disables them until updates are available; regular CC stays enabled."),
         Paths = atRisk.Select(a => a.File.AbsolutePath).ToList(),
-        FixLabel = L.T("Sicherer Modus"),
+        FixLabel = L.T("Safe mode"),
         Fix = r =>
         {
             int count = 0;

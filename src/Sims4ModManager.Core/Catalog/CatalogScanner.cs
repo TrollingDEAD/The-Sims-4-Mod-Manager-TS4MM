@@ -107,17 +107,39 @@ public sealed class CatalogScanner
         if (missing.Count > 0)
         {
             Directory.CreateDirectory(ThumbnailDirectory);
-            Parallel.ForEach(missing, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancel }, file =>
+            try
             {
-                var info = Read(file);
-                result[file] = info;
-                cache[info.Key] = info;
-                int now = Interlocked.Increment(ref done);
-                if (now % 50 == 0)
-                    progress?.Report((now, files.Count));
-            });
-            progress?.Report((files.Count, files.Count));
-            SaveCache(cache, files);
+                Parallel.ForEach(missing, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancel }, file =>
+                {
+                    PackageCatalogInfo info;
+                    try
+                    {
+                        info = Read(file);
+                        cache[info.Key] = info;
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        // One unreadable/corrupt file must not abort the whole scan: basic data only, not cached (retried next time).
+                        info = new PackageCatalogInfo
+                        {
+                            Key = KeyOf(file.AbsolutePath),
+                            Size = file.SizeBytes,
+                            WriteTicks = file.LastWriteUtc.Ticks,
+                            Category = ModClassifier.Classify(file)
+                        };
+                    }
+                    result[file] = info;
+                    int now = Interlocked.Increment(ref done);
+                    if (now % 50 == 0)
+                        progress?.Report((now, files.Count));
+                });
+                progress?.Report((files.Count, files.Count));
+            }
+            finally
+            {
+                // Also after a cancel or error: keep the progress made so far.
+                SaveCache(cache, files);
+            }
         }
         return result;
     }

@@ -26,18 +26,35 @@ public static class JsonFile
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
 
-        string tempPath = path + TempSuffix;
-        using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+        lock (LockFor(path))
         {
-            JsonSerializer.Serialize(stream, value, Options);
-            stream.Flush(flushToDisk: true);
-        }
+            string tempPath = path + "." + Guid.NewGuid().ToString("N") + TempSuffix;
+            try
+            {
+                using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    JsonSerializer.Serialize(stream, value, Options);
+                    stream.Flush(flushToDisk: true);
+                }
 
-        if (File.Exists(path))
-            File.Replace(tempPath, path, path + BackupSuffix, ignoreMetadataErrors: true);
-        else
-            File.Move(tempPath, path);
+                if (File.Exists(path))
+                    File.Replace(tempPath, path, path + BackupSuffix, ignoreMetadataErrors: true);
+                else
+                    File.Move(tempPath, path);
+            }
+            finally
+            {
+                if (File.Exists(tempPath))
+                    File.Delete(tempPath);
+            }
+        }
     }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, object> Locks =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Process-wide lock object for one file (reentrant, so a load-modify-save can hold it across <see cref="WriteAtomic{T}"/>).</summary>
+    internal static object LockFor(string path) => Locks.GetOrAdd(Path.GetFullPath(path), _ => new object());
 
     /// <summary>Deletes the file together with its backup and any leftover temp file.</summary>
     public static void Delete(string path)

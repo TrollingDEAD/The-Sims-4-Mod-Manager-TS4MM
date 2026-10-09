@@ -47,7 +47,7 @@ public partial class SearchViewModel : ObservableObject
 
         var tray = _main.Tray.Items.Where(i => Has(i.SearchText)).ToList();
         foreach (var item in tray.Take(MaxPerKind))
-            Results.Add(new SearchResultViewModel(L.T("Bibliothek"), item.Name, $"{item.TypeLabel} · {item.Creator}", () =>
+            Results.Add(new SearchResultViewModel(L.T("Library"), item.Name, $"{item.TypeLabel} · {item.Creator}", () =>
             {
                 _main.SelectedTabIndex = MainViewModel.TabLibrary;
                 _main.Tray.SelectedItem = item;
@@ -55,7 +55,7 @@ public partial class SearchViewModel : ObservableObject
 
         var saves = _main.Saves.Saves.Where(s => Has(s.Title) || s.Households.Any(Has)).ToList();
         foreach (var save in saves.Take(MaxPerKind))
-            Results.Add(new SearchResultViewModel(L.T("Spielstand"), save.Title, string.Join(", ", save.Households.Take(4)), () =>
+            Results.Add(new SearchResultViewModel(L.T("Save game"), save.Title, string.Join(", ", save.Households.Take(4)), () =>
             {
                 _main.SelectedTabIndex = MainViewModel.TabSaves;
                 _main.Saves.SelectedSave = save;
@@ -63,8 +63,8 @@ public partial class SearchViewModel : ObservableObject
 
         int total = mods.Count + tray.Count + saves.Count;
         ResultSummary = total == 0
-            ? L.F("Nichts gefunden für „{0}“.", q)
-            : L.F("{0} Mods, {1} Bibliothekseinträge, {2} Spielstände", mods.Count, tray.Count, saves.Count);
+            ? L.F("Nothing found for “{0}”.", q)
+            : L.F("{0} mods, {1} library items, {2} saves", mods.Count, tray.Count, saves.Count);
         IsOpen = true;
     }
 

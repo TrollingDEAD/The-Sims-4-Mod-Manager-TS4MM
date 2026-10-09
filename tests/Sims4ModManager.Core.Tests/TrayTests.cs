@@ -157,7 +157,7 @@ public class TrayTests : IDisposable
         Assert.Equal(new[] { "CAS" }, hairRef.Categories);
         var sofaRef = Assert.Single(refs, r => r.Mod.DisplayName == "Furniture");
         Assert.False(sofaRef.IsEnabled);
-        Assert.Equal(new[] { "Objekte" }, sofaRef.Categories);
+        Assert.Equal(new[] { "Objects" }, sofaRef.Categories);
     }
 
     [Fact]
@@ -257,7 +257,7 @@ public class TrayTests : IDisposable
 
         var mod = Assert.Single(plan.Entries, e => e.Kind == InstallTargetKind.Mods);
         Assert.Equal(InstallStatus.AlreadyInstalled, mod.Status);
-        Assert.Contains("deaktiviert", mod.Note);
+        Assert.Contains("disabled", mod.Note);
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public class TrayTests : IDisposable
 
         var journal = new Backup.ChangeJournal(Path.Combine(_root, "journal"));
         string setId;
-        using (var recorder = journal.Begin("Aufräumen"))
+        using (var recorder = journal.Begin("Clean up"))
         {
             setId = recorder.Id;
             foreach (var issue in issues.Where(i => i.SuggestedTarget is not null))
@@ -338,7 +338,7 @@ public class TrayTests : IDisposable
 
         var journal = new Backup.ChangeJournal(Path.Combine(_root, "journal"));
         string backup, setId;
-        using (var recorder = journal.Begin("Entfernen"))
+        using (var recorder = journal.Begin("Remove"))
         {
             setId = recorder.Id;
             backup = TrayMaintenance.DeleteToBackup(item, recorder);

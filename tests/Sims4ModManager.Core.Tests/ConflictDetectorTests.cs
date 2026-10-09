@@ -164,7 +164,7 @@ public class ConflictDetectorTests
 
         Assert.Equal(2, report.Groups.Count);
         Assert.Equal(ConflictSeverity.High, report.Groups[0].Severity);
-        Assert.Equal("CAS-Teil", report.Groups[0].Items[0].TypeName);
+        Assert.Equal("CAS part", report.Groups[0].Items[0].TypeName);
         Assert.Equal(ConflictSeverity.Low, report.Groups[1].Severity);
     }
 

@@ -26,22 +26,24 @@ public sealed class TrayCcAnalyzer
         [0x067CAA11] = "CAS",          // blend geometry (sliders)
         [0x0355E0A6] = "CAS",          // bone delta (sliders)
         // Buy mode
-        [0xC0DB5AE7] = L.T("Objekte"),      // object definition
-        [0x319E4F1D] = L.T("Objekte"),      // object catalog
+        [0xC0DB5AE7] = L.T("Objects"),      // object definition
+        [0x319E4F1D] = L.T("Objects"),      // object catalog
         // Build mode
-        [0xD5F0F921] = L.T("Bau"),          // wall pattern
-        [0xB4F762C9] = L.T("Bau"),          // floor pattern
-        [0x9A20CD1C] = L.T("Bau"),          // stairs
-        [0x0418FE2A] = L.T("Bau"),          // fence
-        [0x1C1CF1F7] = L.T("Bau"),          // railing
-        [0x2FAE983E] = L.T("Bau"),          // foundation
-        [0x1D6DF1CF] = L.T("Bau"),          // column
-        [0xEBCBB16C] = L.T("Bau"),          // terrain paint
-        [0xB0311D0F] = L.T("Bau"),          // roof trim
-        [0xF1EDBD86] = L.T("Bau"),          // roof pattern
-        [0xA057811C] = L.T("Bau"),          // frieze
-        [0x3F0C529A] = L.T("Bau"),          // spandrel
+        [0xD5F0F921] = L.T("Build"),          // wall pattern
+        [0xB4F762C9] = L.T("Build"),          // floor pattern
+        [0x9A20CD1C] = L.T("Build"),          // stairs
+        [0x0418FE2A] = L.T("Build"),          // fence
+        [0x1C1CF1F7] = L.T("Build"),          // railing
+        [0x2FAE983E] = L.T("Build"),          // foundation
+        [0x1D6DF1CF] = L.T("Build"),          // column
+        [0xEBCBB16C] = L.T("Build"),          // terrain paint
+        [0xB0311D0F] = L.T("Build"),          // roof trim
+        [0xF1EDBD86] = L.T("Build"),          // roof pattern
+        [0xA057811C] = L.T("Build"),          // frieze
+        [0x3F0C529A] = L.T("Build"),          // spandrel
     };
+
+    internal const long MaxDataFileSize = 64L * 1024 * 1024;
 
     private readonly Dictionary<ulong, List<(ModEntry Mod, ModFileInfo File, uint Type)>> _index = new();
 
@@ -76,7 +78,12 @@ public sealed class TrayCcAnalyzer
                 continue; // thumbnails carry no references
 
             byte[] data;
-            try { data = File.ReadAllBytes(path); }
+            try
+            {
+                if (new FileInfo(path).Length > MaxDataFileSize)
+                    continue; // far larger than any tray data file
+                data = File.ReadAllBytes(path);
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
 
             CollectReferencedInstances(data, instances);

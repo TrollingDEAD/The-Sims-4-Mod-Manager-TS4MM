@@ -76,7 +76,7 @@ public partial class ModEntryViewModel : ObservableObject
 
     public string GroupTooltip => Group is null
         ? string.Empty
-        : L.F("Gruppe „{0}“ – wird gemeinsam mit anderen Mods dieser Gruppe ein-/ausgeschaltet.", Group);
+        : L.F("Group “{0}” – toggles together with other mods in this group.", Group);
 
     /// <summary>What of the game this mod replaces (tooltip of the icon in the list); null if nothing.</summary>
     [ObservableProperty]
@@ -135,7 +135,7 @@ public partial class ModEntryViewModel : ObservableObject
         }
         var lines = new List<string>();
         if (!string.IsNullOrWhiteSpace(note.Note)) lines.Add(note.Note);
-        if (!string.IsNullOrWhiteSpace(note.Reason)) lines.Add(L.F("Warum installiert: {0}", note.Reason));
+        if (!string.IsNullOrWhiteSpace(note.Reason)) lines.Add(L.F("Why installed: {0}", note.Reason));
         if (note.Tags.Count > 0) lines.Add(L.F("Tags: {0}", string.Join(", ", note.Tags)));
         if (!string.IsNullOrWhiteSpace(note.DownloadUrl)) lines.Add(note.DownloadUrl);
         NoteTooltip = string.Join("\n", lines);
@@ -147,20 +147,20 @@ public partial class ModEntryViewModel : ObservableObject
 
     public string ContentLabel => (Model.ContainsPackage, Model.ContainsScript) switch
     {
-        (true, true) => L.T("Package + Skript"),
+        (true, true) => L.T("Package + script"),
         (true, false) => L.T("Package"),
-        (false, true) => L.T("Skript"),
+        (false, true) => L.T("Script"),
         _ => "-"
     };
 
-    /// <summary>Tooltip of the "Art" column: file vs. folder, what it contains and where it lives.</summary>
+    /// <summary>Tooltip of the "Kind" column: file vs. folder, what it contains and where it lives.</summary>
     public string KindTooltip => (Model.IsFolder
-        ? L.F("Ordner mit {0} Datei(en) – {1}", FileCount, ContentLabel)
-        : L.F("Einzelne Datei – {0}", ContentLabel))
-        + (Model.Collection.Length > 0 ? "\n" + L.F("Im Sammelordner „{0}“", Model.Collection) : "");
+        ? L.F("Folder with {0} file(s) – {1}", FileCount, ContentLabel)
+        : L.F("Single file – {0}", ContentLabel))
+        + (Model.Collection.Length > 0 ? "\n" + L.F("In collection folder “{0}”", Model.Collection) : "");
 
     public string SizeLabel => Formatting.Size(Model.TotalSizeBytes);
     public string LastModifiedLabel => Model.LastModifiedUtc.ToLocalTime().ToString("d", L.Culture);
-    public string LastModifiedTooltip => L.F("Zuletzt geändert: {0}", Model.LastModifiedUtc.ToLocalTime().ToString("g", L.Culture));
+    public string LastModifiedTooltip => L.F("Last modified: {0}", Model.LastModifiedUtc.ToLocalTime().ToString("g", L.Culture));
     public int FileCount => Model.Files.Count;
 }

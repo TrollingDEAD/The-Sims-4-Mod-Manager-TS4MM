@@ -142,7 +142,7 @@ public class HealthTests : IDisposable
     // --- Cache ---------------------------------------------------------------------------------
 
     [Fact]
-    public void CacheIsStaleAfterModChangesAndClearingCanBeUndone()
+    public void CacheIsStaleAfterModChangesAndClearingDeletesWithoutJournalEntry()
     {
         string thumbs = Path.Combine(_data, "localthumbcache.package");
         File.WriteAllText(thumbs, "cache");
@@ -156,15 +156,13 @@ public class HealthTests : IDisposable
         Assert.True(status.IsStale);
         Assert.Equal(2, status.FileCount);
 
-        string id;
         using (var recorder = _journal.Begin("Cache"))
         {
-            id = recorder.Id;
             Assert.Equal(2, CacheCleaner.Clear(_data, recorder));
+            Assert.Equal(0, recorder.OperationCount); // regenerable: not backed up in the journal
         }
         Assert.False(File.Exists(thumbs));
-        _journal.Undo(id);
-        Assert.True(File.Exists(thumbs));
+        Assert.Empty(_journal.List());
     }
 
     // --- Mods folder rules -------------------------------------------------------------------------
@@ -299,13 +297,13 @@ public class HealthTests : IDisposable
         var mods = ModScanner.Scan(_mods);
 
         string text = ModListExporter.Render(mods, ModListFormat.Text, "1.126.73.1030");
-        Assert.Contains("Spielversion 1.126.73.1030", text);
-        Assert.Contains("Skript-Mods (1):", text);
-        Assert.Contains("Deaktiviert (1):", text);
+        Assert.Contains("game version 1.126.73.1030", text);
+        Assert.Contains("Script mods (1):", text);
+        Assert.Contains("Disabled (1):", text);
 
         string csv = ModListExporter.Render(mods, ModListFormat.Csv);
         var lines = csv.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(4, lines.Length);
-        Assert.Contains(lines, l => l.StartsWith("\"Hair;Special\";aktiv", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.StartsWith("\"Hair;Special\";active", StringComparison.Ordinal));
     }
 }

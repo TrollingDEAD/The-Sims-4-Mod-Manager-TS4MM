@@ -104,15 +104,22 @@ public static class ModScanner
 
     private static string[] SafeFiles(string dir, SearchOption option)
     {
-        try { return Directory.GetFiles(dir, "*", option); }
+        try { return Directory.GetFiles(dir, "*", SkipLinks(option == SearchOption.AllDirectories)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Array.Empty<string>(); }
     }
 
     private static string[] SafeDirectories(string dir)
     {
-        try { return Directory.GetDirectories(dir); }
+        try { return Directory.GetDirectories(dir, "*", SkipLinks(recurse: false)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Array.Empty<string>(); }
     }
+
+    /// <summary>Junctions/symlinks are skipped: they can form cycles or list the same files twice.</summary>
+    private static EnumerationOptions SkipLinks(bool recurse) => new()
+    {
+        RecurseSubdirectories = recurse,
+        AttributesToSkip = FileAttributes.ReparsePoint
+    };
 
     private static ModFileInfo BuildFileInfo(string filePath, string fileName, string? relativeTo = null)
     {

@@ -78,29 +78,37 @@ style:
 - **Every action that changes files on disk goes through the change journal**
   (`Sims4ModManager.Core.Backup.ChangeJournal`), so it shows up in the "History" tab and can be
   undone. Don't write, move or delete a mod/tray/save file directly from a view model or command.
-- **User-visible text is German, wrapped in `L.T("…")` or `L.F("…", args)`**
+- **User-visible text is written in English, wrapped in `L.T("…")` or `L.F("…", args)`**
   (`Sims4ModManager.Core.Localization.L`) - see [Localization](#localization) below.
 
 ## Localization
 
-German is the source language: UI strings are written in German directly in the code
-(`L.T("Mods aktualisieren")`), and English is a translation dictionary keyed by that exact German
-string (`src/Sims4ModManager.Core/Localization/en.json`). A few rules that keep this working:
+English is the source language: UI strings are written in English directly in the code
+(`L.T("Update mods")`) and double as the lookup key. German is an optional translation, a
+dictionary keyed by that exact English string (`src/Sims4ModManager.Core/Localization/de.json`).
+English is the default; German is only used when the user selects it (EN/DE button in the title bar
+or the setup wizard). A few rules that keep this working:
 
 - Every string a user can see must go through `L.T(...)` (fixed text) or `L.F("...", args)`
   (format strings with placeholders) - including file-dialog filters, exported reports, and
   exception messages that might reach the UI. A raw string literal bypasses translation entirely.
-- When you add or change a German string that's wrapped in `L.T`/`L.F`, add the matching English
-  entry to `en.json` with the *exact same* German text as the key. `en.json` is sorted by key
-  (ordinal); re-sort after editing, or let a review comment catch it.
-- Placeholders (`{0}`, `{1}`, …) must match between the German key and the English value -
-  `LocalizationTests.EnglishDictionaryKeepsPlaceholders` enforces this.
+- When you add or change an English string that's wrapped in `L.T`/`L.F`, add the matching German
+  entry to `de.json` with the *exact same* English text as the key. A missing entry is not an
+  error: the lookup falls back to the English text, so an untranslated string just shows up in
+  English. `de.json` is sorted by key (ordinal); re-sort after editing, or let a review comment
+  catch it.
+- Placeholders (`{0}`, `{1}`, …) must match between the English key and the German value - the
+  localization tests enforce this.
 - Static, literal text written directly in XAML (`Content="…"`, `Text="…"`, `ToolTip="…"`, …) is
-  translated at runtime by `UiTranslator`, which does an exact lookup in the same `en.json` - the
-  XAML text must match a German key there too.
-- File/folder names the app creates on disk (e.g. the `Skript-Mods` sort folder, `Mods
-  (aussortiert)`) are intentionally **not** translated - they're stable across languages so a
-  user's folder layout doesn't change when they switch the UI language.
+  translated at runtime by `UiTranslator`, which does an exact lookup in the same `de.json` - the
+  XAML text must match an English key there to get a German version.
+- **Adding another language:** create `Localization/<code>.json` (embedded resource, same
+  English → translation layout as `de.json`). Note that `L.Use` currently only recognises `en`
+  and `de` (anything else falls back to English), so a new language also needs a case in
+  `L.Use` (language code and culture) and a way to select it in the UI.
+- File/folder names the app creates on disk (e.g. the `Mods (aussortiert)` folder for sorted-out
+  files, the `.s4mm-sammlung` collection marker) are intentionally **not** translated - they're
+  stable across languages so a user's folder layout doesn't change when they switch the UI language.
 
 ## Commit messages
 
@@ -116,10 +124,10 @@ Common types: `feat` (new capability), `fix` (bug fix), `docs`, `refactor`, `tes
 (tooling/CI/deps), `perf`. Example:
 
 ```
-fix: translate the mod-list export instead of hardcoding German
+fix: translate the mod-list export instead of hardcoding English
 
-The exported text and CSV report built every label as a raw German
-literal, so it stayed German even with English selected.
+The exported text and CSV report built every label as a raw English
+literal, so it stayed English even with German selected.
 ```
 
 Keep the summary line under ~72 characters and in the imperative ("add", not "added"/"adds").

@@ -67,8 +67,8 @@ so it stays a live list of open work, not an archive. Suggestions and votes are 
   Turns out already covered, just never checked off here: `GameContentAnalyzer.FindMissingMeshes`
   (a recolor whose mesh neither the game nor an enabled mod provides) already flows into a
   `HealthIssue` (`GameViewModel.BuildHealthIssues`, id `missing-mesh`) merged into the Overview
-  tab's "Probleme" list alongside the S4CL/XML Injector checks (`HealthViewModel.ShowIssues`) - same
-  severity styling, same affected-file "Betroffen" list. No code changed for this entry.
+  tab's "Problems" list alongside the S4CL/XML Injector checks (`HealthViewModel.ShowIssues`) - same
+  severity styling, same affected-file "Affected" list. No code changed for this entry.
 - [x] Bulk "why is this here" report: export not just the mod list but the full note/tag/reason set in
   one document, for people who maintain a curated pack across machines. A new "Export notes …"
   button next to "Export list …" (Overview tab) writes every mod's note, tags, "why installed"
@@ -101,16 +101,16 @@ so it stays a live list of open work, not an archive. Suggestions and votes are 
   persisted the check timestamp (see [CHANGELOG.md](../CHANGELOG.md)).
 - [x] Deeper mod optimization tooling: go beyond the current diagnostics to automatically detect and
   fix more problem classes, plus performance-focused operations for large mod lists:
-  - [x] Texture downscaling: a new "Verkleinern …" button on the Storage tab's new "Überdimensionierte
-    Texturen" card downscales CAS/object DDS textures above 2048×2048 to the next-smaller power of
+  - [x] Texture downscaling: a new "Shrink …" button on the Storage tab's new "Oversized
+    textures" card downscales CAS/object DDS textures above 2048×2048 to the next-smaller power of
     two - decoding the base mip via the new BCnEncoder.Net dependency, box-filtering it down,
     regenerating a full mip chain and re-encoding with the same block-compression format the
     original used. Only the resource type documented as a DDS texture is ever touched, and only if
     BCnEncoder.Net recognizes its compression as well-formed; anything else is left untouched rather
     than guessed at, since this codebase had no prior texture-codec groundwork to build on (see
     [CHANGELOG.md](../CHANGELOG.md)).
-  - [x] Debloating unused resources: a new "Verkleinern …" button on the Storage tab's new
-    "Überdimensionierte Vorschaubilder" card downscales oversized CAS/Build-Buy catalog preview
+  - [x] Debloating unused resources: a new "Shrink …" button on the Storage tab's new
+    "Oversized thumbnails" card downscales oversized CAS/Build-Buy catalog preview
     thumbnails (the optional, creator-supplied JPEG shown in the catalog grid - not the item's real
     in-game texture). Deleting them outright (Sims 4 Studio's "Delete CC thumbnails" batch fix) was
     ruled out: this app's own Catalog tab reads the same resource for its own previews, so deleting
@@ -148,8 +148,8 @@ so it stays a live list of open work, not an archive. Suggestions and votes are 
   Cats & Dogs object fixes) is the same shape: a deep, versioned, drift-prone tuning-resource edit
   with no independently verifiable spec available. Worth revisiting if real sample CC files ever
   become available to test bit offsets against.
-- [x] Live-while-playing mode: a new "Downloads auch bei laufendem Spiel installieren" toggle
-  (Overview tab, off by default) skips the "Sims 4 läuft" confirmation specifically for installing
+- [x] Live-while-playing mode: a new "Install downloads while the game is running" toggle
+  (Overview tab, off by default) skips the "The Sims 4 is running" confirmation specifically for installing
   downloads (the "Install downloads …" button, drag-and-drop, "install downloaded folder", the issue-
   driven "install archive" fix, and the pending-download banner - every entry point funnels through
   the same `TrayViewModel.InstallAsync`). Scoped narrowly to installing because it's the one
@@ -198,17 +198,23 @@ so it stays a live list of open work, not an archive. Suggestions and votes are 
 
 ## Conflict resolution
 
-- [ ] Conflict resolution history: remember which proposal was applied for a given conflict group so
-  re-running the resolver after adding mods doesn't ask about already-decided conflicts again.
+- [x] Conflict resolution history: applied proposals are recorded (`ConflictDecisionStore`,
+  `conflict-decisions.json`) and no longer re-proposed after adding mods; "Restore" in the Conflicts
+  tab's "Dismissed" list undoes the memory. Records are keyed by mod IDs (file/folder names), so a
+  rename (e.g. a load-order prefix change) makes a record stop matching - re-keying on rename and
+  pruning stale records are possible follow-ups. Implemented and unit-tested in Core; the WPF wiring
+  is build-checked but not yet driven live (see [CHANGELOG.md](../CHANGELOG.md)).
 - [ ] Severity-weighted "safe resolutions" preview before applying, showing exactly which files change.
 - [x] Export a conflict report (already possible for the mod list) as a shareable document for asking
   for help in the community. A new "Bericht exportieren …" button in the Conflicts tab's header
   writes every conflict group (affected mods, resources/script modules, severity, and the
   resolver's recommended fix) to a text or CSV document - what "Export list …" already does for
   the mod list, but for conflicts (see [CHANGELOG.md](../CHANGELOG.md)).
-- [ ] Persistent "ignore this conflict" dismissal for overlaps a user has reviewed and accepted (e.g. an
-  intentional override), so it stops resurfacing in the count on every rescan without disabling
-  either file.
+- [x] Persistent "ignore this conflict" dismissal for overlaps a user has reviewed and accepted (e.g. an
+  intentional override): a "Dismiss" button hides the selected group from the count, summary,
+  mod-list warnings and "safe solutions" without touching any file. A dismissal matches only the
+  exact same set of mods, so the group resurfaces on its own if another mod joins the overlap. Same
+  live-verification caveat as the history item above (see [CHANGELOG.md](../CHANGELOG.md)).
 
 ## Community mod-tracking integration
 
@@ -235,14 +241,20 @@ them - this is the single biggest feature gap against the rest of the ecosystem 
 
 - [ ] Mod archive virus/heuristic scanning: optional integration with a scanning API (e.g. VirusTotal)
   for freshly downloaded script mods, alongside the existing dangerous-pattern scan.
-- [ ] Verify-after-write: re-read a file immediately after a toggle/move/merge operation to catch
-  silent write failures (locked file, out of disk space, antivirus quarantine) before they're
-  mistaken for a successful change.
+- [x] Verify-after-write: `FileOperationVerifier` re-checks the result on disk (target exists with the
+  expected size, source gone, written `.package` re-opened and its index re-read) inside
+  `ChangeRecorder` (move/replace/create/copy-in/delete, which covers toggle, move, sort, merge,
+  conflict fixes), `ModToggleService`, `TrayInstaller`, `PackageMerger`, `SaveBackups` and
+  `TrayMirror`. A failed operation is rolled back where possible and never journaled. Deliberately
+  not checked: timestamps, content hashes, parsing of plain installs (a download that was already
+  broken must still install) (see [CHANGELOG.md](../CHANGELOG.md)).
 - [ ] Crash reporting opt-in: let users send `error.log` contents (with a review/redact step) instead
   of only being told the local log path.
-- [ ] Backup integrity check: after a scheduled automatic backup runs (see the toast it now reports
-  through), periodically verify a recent one actually restores cleanly instead of only confirming the
-  copy succeeded, so a silently corrupt backup is caught before it's needed.
+- [x] Backup integrity check: `BackupVerifier` reads the newest save backup back in full after each
+  automatic backup and at most weekly otherwise, with an error toast if it is damaged. Note the
+  automatic backup is a folder copy (`backups\saves`) plus an incremental Tray mirror, not a ZIP; a
+  ZIP checker exists but is only used by tests so far. Follow-up: read back Tray mirror/export ZIPs
+  too (see [CHANGELOG.md](../CHANGELOG.md)).
 - [ ] Known-malicious-mod blocklist: the March 2026 ModTheSims account-compromise wave (malicious
   `.ts4script` files injected into otherwise-legitimate CC uploads, exfiltrating browser/Discord/
   Steam/Telegram data) and the earlier 2024 wave show the existing dangerous-pattern scan needs a
@@ -282,7 +294,9 @@ them - this is the single biggest feature gap against the rest of the ecosystem 
 Distinct from the section above: this is tooling that helps a user's actual Sims 4 session load
 faster and run smoother, not the app's own responsiveness.
 
-- [ ] Mod-count/file-count budget on the Overview tab: community consensus (and the app's own startup
+- [x] Mod-count/file-count budget on the Overview tab (`ModBudget`, `file-budget` health issue: warns
+  above 2,000 enabled files or after a rise of >=200 files and >=10% since the previous run; history
+  in `scan-history.json`). Original idea: community consensus (and the app's own startup
   scan) is that the game's launch-time cost scales mainly with *file count* in the Mods folder (every
   package/script/thumbnail/tuning file gets scanned), not with total data size - so a "2,000 files"
   warning is more actionable than a "4 GB" one. Track it over time and flag a sudden jump (e.g. after
@@ -292,12 +306,15 @@ faster and run smoother, not the app's own responsiveness.
   separate diagnostics mod. Surface the same signal without a third mod, if the game exposes it
   through a readable log/debug channel - alongside the existing exception-log analysis, since
   tuning errors in mods are a common lag cause the current Diagnostics tab already half-covers.
-- [ ] A "before you hit Play" pass, built into the existing Play button flow: a rough script-mod count
+- [ ] A "before you hit Play" pass, built into the existing Play button flow. *Partly done:* the Play
+  status line now shows the active script-mod count with a note above 30; the "known heavy
+  simulation mods" flag is deliberately not built (no verifiable source list). Original idea: a rough script-mod count
   (every active `.ts4script` loads into memory and runs on the CPU at startup and simulation ticks -
   more of them lengthens startup and can add simulation-tick overhead) plus a flag for mods known to
   the community for heavy population/story-progression simulation load (the kind MCCC-style NPC
   limits target), so a performance-conscious user gets a heads-up before launching, not after.
-- [ ] Honest guidance on texture/package compression: research confirms what the community has found -
+- [x] Honest guidance on texture/package compression (tooltips and the confirm dialog now say it only
+  saves disk space). Original idea: research confirms what the community has found -
   the existing "compress uncompressed resources" tool (Storage tab) saves disk space but has
   negligible effect on load time or FPS, since decompression is cheap relative to per-file scan
   overhead. The tool's description should say this plainly rather than imply a performance win, the
@@ -307,7 +324,9 @@ faster and run smoother, not the app's own responsiveness.
   known, separate lag contributor from mods/CC. The Saves tab already inventories a save's
   households/Sims/CC - extend it with a rough size/Sim-count flag and point at the relevant game
   settings (or a link to an NPC-management mod) rather than implying mods are always to blame.
-- [ ] A startup-time trend, not just a point-in-time scan duration: record how long the app's own mod
+- [x] A startup-time trend, not just a point-in-time scan duration (Overview line "last scan vs.
+  average of the last 10 runs", `scan-time-trend` info issue on a sustained slowdown; only the
+  startup scan is recorded). Original idea: record how long the app's own mod
   scan takes each run (a reasonable proxy for game scan cost, since both walk the same folder) and
   show the trend on the Overview, so a user notices "load times crept up" as their mod count grew,
   instead of only reacting to an already-bad session.
@@ -385,9 +404,11 @@ reason players pick one app over another. Worth matching:
 
 ## Localization & accessibility
 
-- [ ] Additional UI languages beyond German/English - French, Spanish and Portuguese cover a large
-  share of the Sims 4 modding community. The existing `L.T`/`L.F` + per-language JSON dictionary
-  architecture already supports adding a language file without touching call sites.
+- [ ] Additional UI languages beyond English/German - French, Spanish and Portuguese cover a large
+  share of the Sims 4 modding community. English is the source language and the lookup key, so a new
+  language is just a `Localization/<code>.json` (English text → translation) plus a case in
+  `L.Use` and a language option in the UI; no call sites need to change, and untranslated entries
+  fall back to English.
 - [ ] Screen-reader pass: audit `AutomationProperties.Name` coverage on icon-only buttons (several
   exist in the mod grid and title bar) and custom controls.
 - [ ] High-contrast theme support, verified against Windows' built-in high-contrast modes rather than
@@ -418,10 +439,10 @@ reason players pick one app over another. Worth matching:
   tracking beyond CurseForge - see
   [Community mod-tracking integration](#community-mod-tracking-integration); no CAS/package editing
   the way Sims 4 Studio does, and deliberately so - see "Bewusst nicht geplant" in
-  [Funktionsplan.md](Funktionsplan.md)). Helps newcomers choose without guessing, and keeps scope
+  [FeaturePlan.md](FeaturePlan.md)). Helps newcomers choose without guessing, and keeps scope
   decisions grounded against what the rest of the ecosystem actually does rather than against
   memory of it.
 - [ ] A pointer, kept current, to wherever the community tracks post-patch breakage (the EA Forums
   "Broken and Updated Mods" thread) from inside the app itself - the patch-detection banner (A3 in
-  [Funktionsplan.md](Funktionsplan.md)) already links the thread for the detected version; extend
+  [FeaturePlan.md](FeaturePlan.md)) already links the thread for the detected version; extend
   the same pointer to the "What's new"/health-check surfaces so it's visible without hunting for it.

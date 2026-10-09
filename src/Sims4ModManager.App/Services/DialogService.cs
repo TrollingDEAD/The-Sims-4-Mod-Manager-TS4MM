@@ -46,9 +46,9 @@ public sealed class WpfDialogService : IDialogService
     public async Task<bool> ConfirmAsync(string title, string message, string? confirmText = null, string? cancelText = null, bool destructive = false)
     {
         var box = CreateBox(title, message);
-        box.PrimaryButtonText = confirmText ?? L.T("Ja");
+        box.PrimaryButtonText = confirmText ?? L.T("Yes");
         box.PrimaryButtonAppearance = destructive ? ControlAppearance.Danger : ControlAppearance.Primary;
-        box.CloseButtonText = cancelText ?? L.T("Abbrechen");
+        box.CloseButtonText = cancelText ?? L.T("Cancel");
         return await box.ShowDialogAsync() == MessageBoxResult.Primary;
     }
 

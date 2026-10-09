@@ -176,18 +176,52 @@ public sealed class CurseForgeClient
         NumberHandling = JsonNumberHandling.AllowReadingFromString
     };
 
-    private readonly HttpClient _http;
+    /// <summary>Upper bound for a single download when the API reports no size.</summary>
+    public const long MaxDownloadBytes = 2L * 1024 * 1024 * 1024;
 
-    public CurseForgeClient(string apiKey, HttpMessageHandler? handler = null)
+    // Shared instances (one connection pool each); the API client and the CDN client stay separate so the
+    // API key never travels to the download host. A handler passed to the constructor (tests) gets its own pair.
+    private static readonly Lazy<HttpClient> SharedApi = new(() => CreateApiClient(CreateSharedHandler()));
+    private static readonly Lazy<HttpClient> SharedCdn = new(() => CreateCdnClient(CreateSharedHandler()));
+
+    private static HttpMessageHandler CreateSharedHandler() =>
+        new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
+
+    private static HttpClient CreateApiClient(HttpMessageHandler handler)
     {
-        _http = new HttpClient(handler ?? new HttpClientHandler(), disposeHandler: handler is null)
+        var http = new HttpClient(handler, disposeHandler: false)
         {
             BaseAddress = new Uri("https://api.curseforge.com/"),
             Timeout = TimeSpan.FromSeconds(60)
         };
-        _http.DefaultRequestHeaders.Add("x-api-key", apiKey.Trim());
-        _http.DefaultRequestHeaders.Add("Accept", "application/json");
+        http.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json");
+        return http;
     }
+
+    private static HttpClient CreateCdnClient(HttpMessageHandler handler) =>
+        new(handler, disposeHandler: false) { Timeout = TimeSpan.FromMinutes(10) };
+
+    private readonly HttpClient _http;
+    private readonly HttpClient _cdn;
+    private readonly string _apiKey;
+
+    public CurseForgeClient(string apiKey, HttpMessageHandler? handler = null)
+    {
+        _apiKey = (apiKey ?? string.Empty).Trim();
+        if (handler is null)
+        {
+            _http = SharedApi.Value;
+            _cdn = SharedCdn.Value;
+        }
+        else
+        {
+            _http = CreateApiClient(handler);
+            _cdn = CreateCdnClient(handler);
+        }
+    }
+
+    /// <summary>Header values must be printable ASCII; anything else (pasted newline, umlaut) is not a valid key.</summary>
+    private static bool IsValidKey(string key) => key.Length > 0 && key.All(c => c > ' ' && c < (char)127);
 
     private sealed class DataEnvelope<T>
     {
@@ -238,22 +272,70 @@ public sealed class CurseForgeClient
         }
     }
 
-    /// <summary>Downloads a file to <paramref name="destination"/>.</summary>
-    public async Task DownloadAsync(string url, string destination, CancellationToken cancel = default)
+    /// <summary>Downloads a file to <paramref name="destination"/> (https only, size-limited). With
+    /// <paramref name="expected"/> the result is checked against the API's length and fingerprint; on any
+    /// failure, cancellation or mismatch the partial file is deleted.</summary>
+    public async Task DownloadAsync(string url, string destination, CancellationToken cancel = default, CurseForgeFile? expected = null)
     {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+            throw new CurseForgeException(L.F("Download failed: {0}", L.T("Only secure (https) downloads are allowed.")));
+        long limit = expected is { FileLength: > 0 } ? Math.Min(expected.FileLength, MaxDownloadBytes) : MaxDownloadBytes;
         try
         {
-            // The download host is a CDN: the API key must not travel there.
-            using var cdn = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-            using var response = await cdn.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancel);
+            // The download host is a CDN: the API key must not travel there (separate client, no key header).
+            using var response = await _cdn.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancel);
             response.EnsureSuccessStatusCode();
-            await using var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None);
-            await response.Content.CopyToAsync(output, cancel);
+            if (response.Content.Headers.ContentLength is { } announced && announced > limit)
+                throw new CurseForgeException(L.F("Download failed: {0}", L.T("The file is larger than expected.")));
+            await using (var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None))
+            await using (var input = await response.Content.ReadAsStreamAsync(cancel))
+            {
+                var buffer = new byte[1 << 16];
+                long total = 0;
+                int read;
+                while ((read = await input.ReadAsync(buffer, cancel)) > 0)
+                {
+                    total += read;
+                    if (total > limit)
+                        throw new CurseForgeException(L.F("Download failed: {0}", L.T("The file is larger than expected.")));
+                    await output.WriteAsync(buffer.AsMemory(0, read), cancel);
+                }
+            }
+            if (expected is not null && VerifyDownload(destination, expected) is { } problem)
+                throw new CurseForgeException(L.F("Download failed: {0}", problem));
         }
         catch (HttpRequestException ex)
         {
-            throw new CurseForgeException(L.F("Download fehlgeschlagen: {0}", ex.Message), ex);
+            TryDelete(destination);
+            throw new CurseForgeException(L.F("Download failed: {0}", ex.Message), ex);
         }
+        catch (TaskCanceledException ex) when (!cancel.IsCancellationRequested)
+        {
+            TryDelete(destination);
+            throw new CurseForgeException(L.T("CurseForge is not responding (timeout)."), ex);
+        }
+        catch
+        {
+            TryDelete(destination);
+            throw;
+        }
+    }
+
+    /// <summary>Compares a downloaded file's length and CurseForge fingerprint with the API metadata.
+    /// Returns null if it matches (or the API gave no value to compare), otherwise a reason.</summary>
+    public static string? VerifyDownload(string path, CurseForgeFile expected)
+    {
+        if (expected.FileLength > 0 && new FileInfo(path).Length != expected.FileLength)
+            return L.T("The downloaded file has the wrong size.");
+        if (expected.FileFingerprint != 0 && CurseForgeFingerprint.Compute(path) != expected.FileFingerprint)
+            return L.T("The downloaded file does not match the published checksum.");
+        return null;
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { File.Delete(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* temp file */ }
     }
 
     /// <summary>Full File objects (including Dependencies) for exact file ids - search/mod-list
@@ -318,28 +400,34 @@ public sealed class CurseForgeClient
     {
         try
         {
+            if (!IsValidKey(_apiKey))
+            {
+                request.Dispose();
+                throw new CurseForgeException(L.T("CurseForge rejects the API key. Please check the key."));
+            }
+            request.Headers.TryAddWithoutValidation("x-api-key", _apiKey);
             using (request)
             using (var response = await _http.SendAsync(request, cancel))
             {
                 if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                    throw new CurseForgeException(L.T("CurseForge lehnt den API-Schlüssel ab. Bitte den Schlüssel prüfen."));
+                    throw new CurseForgeException(L.T("CurseForge rejects the API key. Please check the key."));
                 if ((int)response.StatusCode == 429)
-                    throw new CurseForgeException(L.T("CurseForge meldet zu viele Anfragen. Bitte später erneut versuchen."));
+                    throw new CurseForgeException(L.T("CurseForge reports too many requests. Please try again later."));
                 response.EnsureSuccessStatusCode();
                 return await response.Content.ReadFromJsonAsync<TEnvelope>(Json, cancel);
             }
         }
         catch (HttpRequestException ex)
         {
-            throw new CurseForgeException(L.F("CurseForge ist nicht erreichbar: {0}", ex.Message), ex);
+            throw new CurseForgeException(L.F("CurseForge cannot be reached: {0}", ex.Message), ex);
         }
         catch (TaskCanceledException ex) when (!cancel.IsCancellationRequested)
         {
-            throw new CurseForgeException(L.T("CurseForge antwortet nicht (Zeitüberschreitung)."), ex);
+            throw new CurseForgeException(L.T("CurseForge is not responding (timeout)."), ex);
         }
         catch (JsonException ex)
         {
-            throw new CurseForgeException(L.T("Unerwartete Antwort von CurseForge."), ex);
+            throw new CurseForgeException(L.T("Unexpected response from CurseForge."), ex);
         }
     }
 }

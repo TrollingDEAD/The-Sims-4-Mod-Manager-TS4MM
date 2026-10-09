@@ -240,16 +240,16 @@ public class CatalogTests : IDisposable
     [Fact]
     public void CollectionFoldersSplitIntoSeparateModsWithStableIds()
     {
-        string collection = Path.Combine(_mods, "Haare");
-        WriteHair(Path.Combine("Haare", "a.package"));
-        WriteHair(Path.Combine("Haare", "Set", "b.package"));
+        string collection = Path.Combine(_mods, "Hair");
+        WriteHair(Path.Combine("Hair", "a.package"));
+        WriteHair(Path.Combine("Hair", "Set", "b.package"));
         Assert.Single(ModScanner.Scan(_mods)); // plain folder = one mod
 
         File.WriteAllText(Path.Combine(collection, ModScanner.CollectionMarker), "");
         var mods = ModScanner.Scan(_mods);
 
         Assert.Equal(new[] { "a", "Set" }, mods.Select(m => m.DisplayName));
-        Assert.All(mods, m => Assert.Equal("Haare", m.Collection));
+        Assert.All(mods, m => Assert.Equal("Hair", m.Collection));
         Assert.Equal("a.package", mods[0].Id); // same ID as directly in Mods - profiles keep working
     }
 
@@ -270,7 +270,7 @@ public class CatalogTests : IDisposable
         var plan = ModSorter.Plan(_mods, inputs, new SortOptions { ByCreator = true });
 
         Assert.Equal(4, plan.Moves.Count);
-        Assert.Contains(plan.Moves, m => m.Mod.DisplayName == "Creator hair" && m.TargetFolder == Path.Combine("CAS - Haare", "Creator"));
+        Assert.Contains(plan.Moves, m => m.Mod.DisplayName == "Creator hair" && m.TargetFolder == Path.Combine("CAS - Hair", "Creator"));
         Assert.Contains(plan.Moves, m => m.Mod.DisplayName == "mc_cmd_center" && m.TargetFolder == ModSorter.ScriptFolder && m.Mod.ContainsPackage);
 
         var journal = new ChangeJournal(Path.Combine(_root, "journal"));
@@ -284,15 +284,15 @@ public class CatalogTests : IDisposable
 
         var sorted = ModScanner.Scan(_mods);
         Assert.Equal(mods.Select(m => m.Id).OrderBy(i => i), sorted.Select(m => m.Id).OrderBy(i => i)); // same mods, same IDs
-        Assert.True(File.Exists(Path.Combine(_mods, "CAS - Haare", "Creator", "Creator hair.package")));
-        Assert.True(File.Exists(Path.Combine(_mods, "CAS - Haare", "Hair Set", "sub", "h2.package")));
+        Assert.True(File.Exists(Path.Combine(_mods, "CAS - Hair", "Creator", "Creator hair.package")));
+        Assert.True(File.Exists(Path.Combine(_mods, "CAS - Hair", "Hair Set", "sub", "h2.package")));
         Assert.True(File.Exists(Path.Combine(_mods, ModSorter.ScriptFolder, "mc_cmd_center.ts4script"))); // one folder deep
         Assert.False(Directory.Exists(Path.Combine(_mods, "Hair Set")));
 
         Assert.True(journal.Undo(id).Success);
         var after = Directory.GetFiles(_mods, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(_mods, f)).OrderBy(f => f).ToList();
         Assert.Equal(before, after);
-        Assert.False(Directory.Exists(Path.Combine(_mods, "CAS - Haare"))); // created folders removed again
+        Assert.False(Directory.Exists(Path.Combine(_mods, "CAS - Hair"))); // created folders removed again
     }
 
     [Fact]
@@ -359,13 +359,13 @@ public class CatalogTests : IDisposable
     public void NotesAreStoredPerModAndEmptyNotesRemoved()
     {
         var store = new ModNotesStore(Path.Combine(_root, "notes.json"));
-        store.Set("mod.package", new ModNote { Note = "Lieblingshaar", Tags = new() { " Haare ", "haare", "Favorit" } });
+        store.Set("mod.package", new ModNote { Note = "Favorite hair", Tags = new() { " Hair ", "hair", "Favorite" } });
 
         var reloaded = new ModNotesStore(Path.Combine(_root, "notes.json"));
         var note = reloaded.Get("MOD.PACKAGE");
-        Assert.Equal("Lieblingshaar", note!.Note);
-        Assert.Equal(new[] { "Haare", "Favorit" }, note.Tags);
-        Assert.Equal(new[] { "Favorit", "Haare" }, reloaded.AllTags);
+        Assert.Equal("Favorite hair", note!.Note);
+        Assert.Equal(new[] { "Hair", "Favorite" }, note.Tags);
+        Assert.Equal(new[] { "Favorite", "Hair" }, reloaded.AllTags);
 
         reloaded.Set("mod.package", new ModNote());
         Assert.Null(new ModNotesStore(Path.Combine(_root, "notes.json")).Get("mod.package"));
@@ -391,13 +391,13 @@ public class CatalogTests : IDisposable
     public void TogglingFavoriteDoesNotDiscardExistingNoteText()
     {
         var store = new ModNotesStore(Path.Combine(_root, "notes.json"));
-        store.Set("mod.package", new ModNote { Note = "Lieblingshaar" });
+        store.Set("mod.package", new ModNote { Note = "Favorite hair" });
 
         store.ToggleFavorite("mod.package");
 
         var note = new ModNotesStore(Path.Combine(_root, "notes.json")).Get("mod.package");
         Assert.True(note!.IsFavorite);
-        Assert.Equal("Lieblingshaar", note.Note);
+        Assert.Equal("Favorite hair", note.Note);
     }
 
     [Fact]

@@ -11,12 +11,12 @@ using Sims4ModManager.Core.Models;
 namespace Sims4ModManager.App.ViewModels;
 
 /// <summary>
-/// "Zusammenführen": several CC mods become one package (with an S4S-compatible file list, so it can
+/// "Merge": several CC mods become one package (with an S4S-compatible file list, so it can
 /// be split again). Script mods are left out - their packages belong to the script.
 /// </summary>
 public partial class MergeViewModel : ObservableObject
 {
-    public const string TargetFolderName = "Zusammengeführt";
+    public const string TargetFolderName = "Merged";
 
     private readonly MainViewModel _main;
     private readonly IDialogService _dialogs;
@@ -32,9 +32,9 @@ public partial class MergeViewModel : ObservableObject
             .OrderBy(c => c.Category, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
-        Categories = new[] { L.T("Alle Kategorien") }.Concat(_all.Select(c => c.Category).Where(c => c.Length > 0).Distinct().Order()).ToList();
+        Categories = new[] { L.T("All categories") }.Concat(_all.Select(c => c.Category).Where(c => c.Length > 0).Distinct().Order()).ToList();
         selectedCategory = Categories[0];
-        fileName = L.F("Zusammengeführt {0:yyyy-MM-dd}", DateTime.Now);
+        fileName = L.F("Merged {0:yyyy-MM-dd}", DateTime.Now);
         Refresh();
         OnSelectionChanged();
     }
@@ -80,20 +80,20 @@ public partial class MergeViewModel : ObservableObject
             .GroupBy(k => k).Count(g => g.Count() > 1);
         int mods = _all.Count(c => c.IsSelected);
         Summary = mods == 0
-            ? L.T("Mods auswählen, die zu einem Package zusammengeführt werden sollen.")
-            : L.F("{0} Mods mit {1} Dateien ({2}) → „{3}\\{4}.package“", mods, files.Count, Formatting.Size(bytes), TargetFolderName, SafeName);
+            ? L.T("Select the mods to merge into one package.")
+            : L.F("{0} mods with {1} files ({2}) → “{3}\\{4}.package”", mods, files.Count, Formatting.Size(bytes), TargetFolderName, SafeName);
 
         var warnings = new List<string>();
         if (bytes > PackageMerger.RecommendedMaxBytes)
-            warnings.Add(L.T("Größer als 1 GB – die Community rät zu kleineren Paketen (lieber mehrere Merges nach Kategorie)."));
+            warnings.Add(L.T("Larger than 1 GB – the community recommends smaller packages (better several merges by category)."));
         if (files.Count > PackageMerger.RecommendedMaxFiles)
-            warnings.Add(L.F("Mehr als {0} Dateien in einem Package – lieber aufteilen.", PackageMerger.RecommendedMaxFiles));
+            warnings.Add(L.F("More than {0} files in one package – better split them up.", PackageMerger.RecommendedMaxFiles));
         if (overlapping > 0)
-            warnings.Add(L.F("{0} Ressourcen kommen in mehreren Dateien vor – im Merge bleibt jeweils die aus der alphabetisch ersten Datei.", overlapping));
+            warnings.Add(L.F("{0} resources appear in several files – the merge keeps the one from the alphabetically first file.", overlapping));
         Warning = string.Join(Environment.NewLine, warnings);
         CanMerge = files.Count >= 2 && SafeName.Length > 0 && bytes < DbpfWriter.MaxPackageBytes && !File.Exists(TargetPath);
         if (File.Exists(TargetPath))
-            Warning = (Warning.Length > 0 ? Warning + Environment.NewLine : "") + L.T("Eine Datei mit diesem Namen gibt es schon.");
+            Warning = (Warning.Length > 0 ? Warning + Environment.NewLine : "") + L.T("A file with this name already exists.");
     }
 
     private string SafeName => new string(FileName.Trim().Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray()).TrimEnd('.');
@@ -132,7 +132,7 @@ public partial class MergeViewModel : ObservableObject
         {
             await Task.Run(() =>
             {
-                using var recorder = _main.Journal.Begin(L.F("Zusammengeführt: {0} ({1} Dateien)", Path.GetFileName(target), files.Count));
+                using var recorder = _main.Journal.Begin(L.F("Merged: {0} ({1} files)", Path.GetFileName(target), files.Count));
                 recorder.Create(target, temp => result = PackageMerger.Merge(files.Select(f => f.AbsolutePath).ToList(), temp));
                 foreach (var file in files)
                     recorder.Delete(file.AbsolutePath);
@@ -151,12 +151,12 @@ public partial class MergeViewModel : ObservableObject
 
         if (error is not null)
         {
-            await _dialogs.ShowAsync(L.T("Zusammenführen"), L.F("Zusammenführen fehlgeschlagen: {0}", error));
+            await _dialogs.ShowAsync(L.T("Merge"), L.F("Merging failed: {0}", error));
             return;
         }
         _main.AfterChange();
-        _main.StatusMessage = L.F("{0} Dateien zu „{1}“ zusammengeführt ({2}).", files.Count, Path.GetFileName(target), Formatting.Size(result?.Bytes ?? 0)) +
-                              " " + L.T("Zerlegen: in den Details des neuen Packages.") + " " + MainViewModel.UndoHint;
+        _main.StatusMessage = L.F("{0} files merged into “{1}” ({2}).", files.Count, Path.GetFileName(target), Formatting.Size(result?.Bytes ?? 0)) +
+                              " " + L.T("To split: in the details of the new package.") + " " + MainViewModel.UndoHint;
         CloseRequested?.Invoke(true);
     }
 
@@ -187,7 +187,7 @@ public sealed partial class MergeCandidateViewModel : ObservableObject
         Creator = creator;
         _changed = changed;
         var packages = model.Files.Where(f => f.Kind == ModFileKind.Package && f.IsEnabled).ToList();
-        Details = L.F("{0} Datei(en), {1}", packages.Count, Formatting.Size(packages.Sum(f => f.SizeBytes)));
+        Details = L.F("{0} file(s), {1}", packages.Count, Formatting.Size(packages.Sum(f => f.SizeBytes)));
     }
 
     public ModEntry Model { get; }

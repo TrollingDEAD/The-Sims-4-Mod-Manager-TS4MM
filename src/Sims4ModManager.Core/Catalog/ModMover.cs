@@ -30,41 +30,75 @@ public static class ModMover
     public static ModMoveResult Move(ModEntry mod, string modsPath, string targetCollection, ChangeRecorder recorder)
     {
         string target = targetCollection.Trim().Trim('\\', '/');
+        if (!IsValidCollectionName(target, modsPath))
+            return new ModMoveResult(ModMoveStatus.Skipped, L.T("The target folder name is not valid."));
         if (string.Equals(mod.Collection, target, StringComparison.OrdinalIgnoreCase))
-            return new ModMoveResult(ModMoveStatus.Skipped, L.T("Der Mod liegt schon in diesem Ordner."));
+            return new ModMoveResult(ModMoveStatus.Skipped, L.T("The mod is already in this folder."));
 
         int targetDepth = target.Length == 0 ? 0 : target.Split('\\', '/').Length;
         int innerDepth = mod.IsFolder ? 1 + mod.Files.Max(f => f.RelativePathInMod.Count(c => c == Path.DirectorySeparatorChar)) : 0;
         int maxDepth = mod.ContainsScript ? ModFolderHealth.MaxScriptDepth : ModFolderHealth.MaxPackageDepth;
         if (targetDepth + innerDepth > maxDepth)
             return new ModMoveResult(ModMoveStatus.Skipped, mod.ContainsScript
-                ? L.T("Skript-Mods darf das Spiel nur direkt im Mods-Ordner oder einen Ordner tief laden.")
-                : L.T("Die Ordnerstruktur wäre zu tief (das Spiel lädt höchstens 5 Ordner tief)."));
+                ? L.T("The game only reads script mods directly in the Mods folder or one folder deep.")
+                : L.T("The folder structure would be too deep (the game only reads 5 folders deep)."));
 
         string targetDir = target.Length == 0 ? modsPath : Path.Combine(modsPath, target);
         string name = Path.GetFileName(mod.AbsolutePath);
         string destination = Path.Combine(targetDir, name);
         if (File.Exists(destination) || Directory.Exists(destination))
-            return new ModMoveResult(ModMoveStatus.Skipped, L.F("Im Zielordner gibt es schon „{0}“.", name));
+            return new ModMoveResult(ModMoveStatus.Skipped, L.F("The target folder already has “{0}”.", name));
 
-        if (target.Length > 0)
+        int opsBefore = recorder.OperationCount;
+        try
         {
-            string markerSource = Path.Combine(recorder.Directory, "sammelordner.txt");
-            Directory.CreateDirectory(recorder.Directory);
-            File.WriteAllText(markerSource, ModSorter.MarkerText);
-            ModSorter.EnsureCollection(modsPath, target, markerSource, recorder);
-        }
+            if (target.Length > 0)
+            {
+                string markerSource = Path.Combine(recorder.Directory, "sammelordner.txt");
+                Directory.CreateDirectory(recorder.Directory);
+                File.WriteAllText(markerSource, ModSorter.MarkerText);
+                ModSorter.EnsureCollection(modsPath, target, markerSource, recorder);
+            }
 
-        if (mod.IsFolder)
-        {
-            foreach (var file in mod.Files)
-                recorder.Move(file.AbsolutePath, Path.Combine(destination, file.RelativePathInMod));
-            ModSorter.RemoveEmptyFolders(mod.AbsolutePath, recorder);
+            if (mod.IsFolder)
+            {
+                foreach (var file in mod.Files)
+                    recorder.Move(file.AbsolutePath, Path.Combine(destination, file.RelativePathInMod));
+                ModSorter.RemoveEmptyFolders(mod.AbsolutePath, recorder);
+            }
+            else
+            {
+                recorder.Move(mod.Files[0].AbsolutePath, destination);
+            }
         }
-        else
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            recorder.Move(mod.Files[0].AbsolutePath, destination);
+            recorder.RollbackMoves(opsBefore);
+            return new ModMoveResult(ModMoveStatus.Skipped, L.F("The mod could not be moved: {0}", ex.Message));
         }
         return new ModMoveResult(ModMoveStatus.Moved);
+    }
+
+    /// <summary>
+    /// A collection name must stay inside the Mods folder: no rooted path, no "." / ".." segments,
+    /// no characters that are invalid in file names, and the resolved path must lie under <paramref name="modsPath"/>.
+    /// </summary>
+    internal static bool IsValidCollectionName(string target, string modsPath)
+    {
+        if (target.Length == 0)
+            return true;
+        if (Path.IsPathRooted(target))
+            return false;
+
+        char[] invalid = Path.GetInvalidFileNameChars();
+        foreach (string segment in target.Split('\\', '/'))
+        {
+            if (segment.Length == 0 || segment == "." || segment == ".." || segment.IndexOfAny(invalid) >= 0)
+                return false;
+        }
+
+        string root = Path.GetFullPath(modsPath).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        string full = Path.GetFullPath(Path.Combine(modsPath, target));
+        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -54,13 +54,15 @@ public static class TrayLibraryScanner
             var problems = new List<string>();
             var type = metadata?.Type ?? InferType(files);
             if (metadata is null)
-                problems.Add(L.T(".trayitem-Datei ist beschädigt oder unlesbar."));
+                problems.Add(L.T(".trayitem file is damaged or unreadable."));
 
             items[instance] = (metadata, files.Select(f => f.Path).ToList(), problems, type);
 
             foreach (var sim in metadata?.Sims ?? Array.Empty<TraySim>())
             {
-                if (sim.Id != 0 && sim.Id != instance && groups.ContainsKey(sim.Id))
+                // Only pure portrait groups can be claimed - never a group that is (or has) an item of its own.
+                if (sim.Id != 0 && sim.Id != instance && groups.TryGetValue(sim.Id, out var simFiles)
+                    && simFiles.All(f => f.Name.Extension == "sgi"))
                     claimedBy[sim.Id] = instance;
             }
         }
@@ -103,8 +105,8 @@ public static class TrayLibraryScanner
                 Problems = new[]
                 {
                     files.All(f => f.Name.Extension == "sgi")
-                        ? L.T("Sim-Porträt ohne zugehörigen Haushalt.")
-                        : L.T("Keine .trayitem-Datei – der Eintrag erscheint nicht in der Bibliothek (Download unvollständig?).")
+                        ? L.T("Sim portrait without a matching household.")
+                        : L.T("No .trayitem file – the item does not appear in the library (incomplete download?).")
                 }
             });
         }
@@ -114,7 +116,7 @@ public static class TrayLibraryScanner
             if (RequiredDataFile.TryGetValue(item.Type, out var required)
                 && !item.Files.Any(f => f.EndsWith("." + required, StringComparison.OrdinalIgnoreCase)))
             {
-                item.Problems.Add(L.F("Die .{0}-Datei fehlt – der Eintrag kann nicht geladen werden (Download unvollständig?).", required));
+                item.Problems.Add(L.F("The .{0} file is missing – the item cannot be loaded (incomplete download?).", required));
             }
 
             result.Add(new TrayItem

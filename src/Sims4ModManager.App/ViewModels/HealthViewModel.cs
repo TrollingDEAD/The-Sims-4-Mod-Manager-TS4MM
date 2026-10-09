@@ -14,7 +14,7 @@ using Sims4ModManager.Core.Localization;
 namespace Sims4ModManager.App.ViewModels;
 
 /// <summary>
-/// The "Übersicht" tab: game status (version, updates, in-game mod switches, cache) and every
+/// The "Overview" tab: game status (version, updates, in-game mod switches, cache) and every
 /// finding of the health check with its fix. Checks run in the background after each rescan.
 /// </summary>
 public partial class HealthViewModel : ObservableObject
@@ -36,7 +36,7 @@ public partial class HealthViewModel : ObservableObject
     public ObservableCollection<HealthIssueViewModel> Issues { get; } = new();
 
     [ObservableProperty] private bool isBusy;
-    [ObservableProperty] private string summary = L.T("Prüfung läuft …");
+    [ObservableProperty] private string summary = L.T("Checking …");
     [ObservableProperty] private HealthSeverity? overallSeverity;
     [ObservableProperty] private int bulkFixCount;
 
@@ -60,6 +60,8 @@ public partial class HealthViewModel : ObservableObject
 
     // Mods card
     [ObservableProperty] private string modsLabel = "–";
+    [ObservableProperty] private string fileBudgetLabel = string.Empty;
+    [ObservableProperty] private string scanTrendLabel = string.Empty;
 
     public async Task RefreshAsync()
     {
@@ -67,8 +69,9 @@ public partial class HealthViewModel : ObservableObject
         string? modsPath = _main.ModsPath;
         if (modsPath is null || !Directory.Exists(modsPath))
         {
+            IsBusy = false; // a superseded refresh no longer resets it
             Issues.Clear();
-            Summary = L.T("Kein Mods-Ordner ausgewählt.");
+            Summary = L.T("No Mods folder selected.");
             OverallSeverity = HealthSeverity.Error;
             return;
         }
@@ -77,11 +80,14 @@ public partial class HealthViewModel : ObservableObject
         var settings = _settings.Load();
         string? lastSeen = settings.LastSeenGameVersion;
         var trusted = settings.TrustedScripts.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var previousRun = _main.PreviousRunSample;
+        var scanHistory = _main.ScanHistory;
         IsBusy = true;
         try
         {
             var report = await Task.Run(() => HealthCheck.Run(modsPath, mods, lastSeen, trusted,
-                key => _settings.TryUpdate(s => { if (!s.TrustedScripts.Contains(key)) s.TrustedScripts.Add(key); })));
+                key => _settings.TryUpdate(s => { if (!s.TrustedScripts.Contains(key)) s.TrustedScripts.Add(key); }),
+                previousRun, scanHistory));
             if (version != _version)
                 return;
 
@@ -101,7 +107,7 @@ public partial class HealthViewModel : ObservableObject
         }
     }
 
-    /// <summary>The checks' findings plus those of the game index (tab "Spiel"), most severe first.</summary>
+    /// <summary>The checks' findings plus those of the game index (tab "Game"), most severe first.</summary>
     private void ShowIssues(HealthReport report)
     {
         var all = report.Issues.Concat(_main.Game.HealthIssues)
@@ -119,9 +125,9 @@ public partial class HealthViewModel : ObservableObject
         int fixable = all.Count(i => i.CanFix);
         ProblemCount = errors + warnings;
         Summary = all.Count == 0
-            ? L.T("Alles in Ordnung – keine Probleme gefunden.")
-            : L.F("{0} Fehler, {1} Warnung(en), {2} Hinweis(e)", errors, warnings, infos) +
-              (fixable > 0 ? L.F(" – {0} automatisch behebbar", fixable) : "");
+            ? L.T("All good – no problems found.")
+            : L.F("{0} error(s), {1} warning(s), {2} note(s)", errors, warnings, infos) +
+              (fixable > 0 ? L.F(" – {0} can be fixed automatically", fixable) : "");
     }
 
     /// <summary>Called when the game index analysis finished.</summary>
@@ -136,12 +142,12 @@ public partial class HealthViewModel : ObservableObject
         ShowIssues(report);
 
         GameRunning = report.GameRunning;
-        GameVersionLabel = report.GameVersion is null ? L.T("unbekannt (Spiel noch nie gestartet?)") : report.GameVersion;
+        GameVersionLabel = report.GameVersion is null ? L.T("unknown (game never started?)") : report.GameVersion;
         IsNewPatch = report.Patch?.IsNewSinceLastCheck == true;
         AtRiskCount = report.AtRiskAfterPatch.Count;
         PatchLabel = report.Patch?.UpdatedUtc is { } updated
-            ? L.F("Letztes Update: {0:d}", updated.ToLocalTime()) +
-              (report.AtRiskAfterPatch.Count > 0 ? L.F(" · {0} Skript-/Gameplay-Mod(s) älter als das Update", report.AtRiskAfterPatch.Count) : L.T(" · keine gefährdeten Mods"))
+            ? L.F("Last update: {0:d}", updated.ToLocalTime()) +
+              (report.AtRiskAfterPatch.Count > 0 ? L.F(" · {0} script/gameplay mod(s) older than the update", report.AtRiskAfterPatch.Count) : L.T(" · no mods at risk"))
             : string.Empty;
 
         _loadingOptions = true;
@@ -155,20 +161,25 @@ public partial class HealthViewModel : ObservableObject
         CacheLabel = report.Cache is null
             ? "–"
             : report.Cache.FileCount == 0
-                ? "leer"
-                : L.F("{0}, zuletzt {1:g}", TrayItemViewModel.FormatSize(report.Cache.SizeBytes), report.Cache.LastWriteUtc?.ToLocalTime()) +
-                  (report.Cache.IsStale ? L.T(" – veraltet") : "");
+                ? L.T("empty")
+                : L.F("{0}, last {1:g}", TrayItemViewModel.FormatSize(report.Cache.SizeBytes), report.Cache.LastWriteUtc?.ToLocalTime()) +
+                  (report.Cache.IsStale ? L.T(" – outdated") : "");
 
         int enabled = mods.Count(m => m.IsEnabled);
         int scripts = mods.Count(m => m.ContainsScript && (m.IsEnabled || m.IsPartiallyEnabled));
-        ModsLabel = L.F("{0} Mods ({1} aktiv, {2} mit Skripten), {3}", mods.Count, enabled, scripts, TrayItemViewModel.FormatSize(mods.Sum(m => m.TotalSizeBytes)));
+        ModsLabel = L.F("{0} mods ({1} enabled, {2} with scripts), {3}", mods.Count, enabled, scripts, TrayItemViewModel.FormatSize(mods.Sum(m => m.TotalSizeBytes)));
+
+        var counts = Core.Health.ModBudget.Count(mods);
+        FileBudgetLabel = L.F("{0} files for the game to scan ({1} packages, {2} scripts)", counts.Total, counts.Packages, counts.Scripts) +
+                          (Core.Health.ModBudget.IsOverBudget(counts.Total) ? L.F(" – above {0}, loading may be slow", Core.Health.ModBudget.WarnFileCount) : "");
+        ScanTrendLabel = Core.Health.ModBudget.AnalyzeTrend(_main.ScanHistory) is { } trend ? Core.Health.ModBudget.DescribeTrend(trend) : string.Empty;
     }
 
     // --- In-game switches (Options.ini) ----------------------------------------------------------
 
-    partial void OnModsEnabledInGameChanged(bool value) => ChangeOption(GameOptions.ModsDisabledKey, !value, value ? L.T("Mods im Spiel eingeschaltet") : L.T("Mods im Spiel ausgeschaltet"));
-    partial void OnScriptModsEnabledInGameChanged(bool value) => ChangeOption(GameOptions.ScriptModsEnabledKey, value, value ? L.T("Skript-Mods erlaubt") : L.T("Skript-Mods verboten"));
-    partial void OnShowModListAtStartupChanged(bool value) => ChangeOption(GameOptions.ShowModListKey, value, value ? L.T("CC-Liste beim Start eingeschaltet") : L.T("CC-Liste beim Start ausgeschaltet"));
+    partial void OnModsEnabledInGameChanged(bool value) => ChangeOption(GameOptions.ModsDisabledKey, !value, value ? L.T("Mods turned on in game") : L.T("Mods turned off in game"));
+    partial void OnScriptModsEnabledInGameChanged(bool value) => ChangeOption(GameOptions.ScriptModsEnabledKey, value, value ? L.T("Script mods allowed") : L.T("Script mods not allowed"));
+    partial void OnShowModListAtStartupChanged(bool value) => ChangeOption(GameOptions.ShowModListKey, value, value ? L.T("CC list at start turned on") : L.T("CC list at start turned off"));
 
     private void ChangeOption(string key, bool value, string description)
     {
@@ -177,7 +188,7 @@ public partial class HealthViewModel : ObservableObject
 
         if (GameInfo.IsGameRunning())
         {
-            _main.StatusMessage = L.T("Sims 4 läuft – Spieleinstellungen bitte bei geschlossenem Spiel ändern (das Spiel überschreibt sie beim Beenden).");
+            _main.StatusMessage = L.T("The Sims 4 is running – please change game settings while the game is closed (the game overwrites them when it exits).");
             _ = RefreshAsync(); // reset the switch
             return;
         }
@@ -190,7 +201,7 @@ public partial class HealthViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _main.StatusMessage = L.F("Options.ini konnte nicht geändert werden: {0}", ex.Message);
+            _main.StatusMessage = L.F("Options.ini could not be changed: {0}", ex.Message);
         }
         _main.History.Refresh(selectNewest: true);
         _ = RefreshAsync();
@@ -207,7 +218,7 @@ public partial class HealthViewModel : ObservableObject
         var issue = vm.Model;
         bool needsConfirmation = !issue.IsSafeToFixInBulk || issue.Paths.Count > 10;
         if (needsConfirmation && !await _dialogs.ConfirmAsync(issue.Title,
-                $"{issue.Description}{Environment.NewLine}{Environment.NewLine}{MainViewModel.UndoHint}", issue.FixLabel ?? L.T("Beheben")))
+                $"{issue.Description}{Environment.NewLine}{Environment.NewLine}{MainViewModel.UndoHint}", issue.FixLabel ?? L.T("Fix")))
             return;
 
         HealthFixResult result;
@@ -215,8 +226,8 @@ public partial class HealthViewModel : ObservableObject
             result = await Task.Run(() => issue.Fix(recorder));
 
         _main.AfterChange();
-        _main.StatusMessage = L.F("{0}: {1} erledigt.", issue.Title, result.Fixed) +
-                              (result.Errors.Count > 0 ? L.F(" {0} Problem(e): {1}", result.Errors.Count, string.Join("; ", result.Errors.Take(2))) : "") +
+        _main.StatusMessage = L.F("{0}: {1} done.", issue.Title, result.Fixed) +
+                              (result.Errors.Count > 0 ? L.F(" {0} problem(s): {1}", result.Errors.Count, string.Join("; ", result.Errors.Take(2))) : "") +
                               $" {MainViewModel.UndoHint}";
     }
 
@@ -229,15 +240,15 @@ public partial class HealthViewModel : ObservableObject
             return;
 
         string list = string.Join(Environment.NewLine, safe.Select(i => $"• {i.FixLabel}: {i.Title}"));
-        if (!await _dialogs.ConfirmAsync(L.T("Automatisch beheben"),
-                L.F("Folgendes wird erledigt:{0}{1}{2}{3}", Environment.NewLine, list, Environment.NewLine, Environment.NewLine) +
-                L.T("Nichts wird gelöscht: aussortierte Dateien landen in „Mods (aussortiert)“ neben dem Mods-Ordner. ") +
-                L.T("Alles lässt sich in einem Schritt über den Verlauf rückgängig machen."), L.T("Beheben")))
+        if (!await _dialogs.ConfirmAsync(L.T("Fix automatically"),
+                L.F("The following will be done:{0}{1}{2}{3}", Environment.NewLine, list, Environment.NewLine, Environment.NewLine) +
+                L.T("Nothing is deleted: sorted-out files go to “Mods (aussortiert)” next to the Mods folder. ") +
+                L.T("Everything can be undone in one step from the history."), L.T("Fix")))
             return;
 
         int done = 0;
         var errors = new List<string>();
-        using (var recorder = _main.Journal.Begin(L.F("Übersicht: {0} Problem(e) behoben", safe.Count)))
+        using (var recorder = _main.Journal.Begin(L.F("Overview: {0} problem(s) fixed", safe.Count)))
         {
             foreach (var issue in safe)
             {
@@ -248,8 +259,8 @@ public partial class HealthViewModel : ObservableObject
         }
 
         _main.AfterChange();
-        _main.StatusMessage = L.F("{0} Problem(e) behoben ({1} Änderungen).", safe.Count, done) +
-                              (errors.Count > 0 ? L.F(" {0} Fehler: {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") +
+        _main.StatusMessage = L.F("{0} problem(s) fixed ({1} changes).", safe.Count, done) +
+                              (errors.Count > 0 ? L.F(" {0} error(s): {1}", errors.Count, string.Join("; ", errors.Take(2))) : "") +
                               $" {MainViewModel.UndoHint}";
     }
 
@@ -260,10 +271,10 @@ public partial class HealthViewModel : ObservableObject
             return;
 
         int count;
-        using (var recorder = _main.Journal.Begin(L.T("Spiel-Cache geleert")))
+        using (var recorder = _main.Journal.Begin(L.T("Game cache cleared")))
             count = CacheCleaner.Clear(_gameDataFolder, recorder);
         _main.AfterChange();
-        _main.StatusMessage = count == 0 ? L.T("Der Cache war bereits leer.") : L.F("Cache geleert ({0} Datei(en)). Das Spiel baut ihn beim nächsten Start neu auf. {1}", count, MainViewModel.UndoHint);
+        _main.StatusMessage = count == 0 ? L.T("The cache was already empty.") : L.F("Cache cleared ({0} file(s)). The game rebuilds it at the next start.", count);
     }
 
     /// <summary>Hides the update notice until the next game update.</summary>
@@ -293,7 +304,7 @@ public partial class HealthViewModel : ObservableObject
 
     // --- Play ------------------------------------------------------------------------------------
 
-    public static readonly string NoProfile = L.T("(aktuelle Auswahl)");
+    public static readonly string NoProfile = L.T("(current selection)");
 
     public IEnumerable<string> PlayProfiles => new[] { NoProfile }.Concat(_main.ProfileNames);
 
@@ -319,12 +330,12 @@ public partial class HealthViewModel : ObservableObject
         set { _settings.TryUpdate(s => s.BackupSavesBeforePlay = value); OnPropertyChanged(); }
     }
 
-    public string InstallLabel => GameLauncher.FindInstallFolder() is { } dir ? L.F("Installation: {0}", dir) : L.T("Installation nicht gefunden");
+    public string InstallLabel => GameLauncher.FindInstallFolder() is { } dir ? L.F("Installation: {0}", dir) : L.T("Installation not found");
 
     [ObservableProperty] private bool isPlaying;
 
     /// <summary>
-    /// "Spielen": optionally apply a profile, clear the cache and back up the saves, start the game,
+    /// "Play": optionally apply a profile, clear the cache and back up the saves, start the game,
     /// and after it closes check for new error logs.
     /// </summary>
     [RelayCommand]
@@ -332,7 +343,7 @@ public partial class HealthViewModel : ObservableObject
     {
         if (GameInfo.IsGameRunning())
         {
-            _main.StatusMessage = L.T("Sims 4 läuft bereits.");
+            _main.StatusMessage = L.T("The Sims 4 is already running.");
             return;
         }
 
@@ -340,14 +351,22 @@ public partial class HealthViewModel : ObservableObject
         string profile = PlayProfile;
         if (profile != NoProfile)
         {
-            await _main.ApplyProfileByNameAsync(profile);
-            steps.Add(L.F("Profil „{0}“ angewendet", profile));
+            if (await _main.TryApplyProfileByNameAsync(profile))
+                steps.Add(L.F("Profile “{0}” applied", profile));
         }
         if (ClearCacheBeforePlay && _gameDataFolder is not null)
         {
-            using (var recorder = _main.Journal.Begin(L.T("Cache vor Spielstart geleert")))
-                CacheCleaner.Clear(_gameDataFolder, recorder);
-            steps.Add(L.T("Cache geleert"));
+            try
+            {
+                using (var recorder = _main.Journal.Begin(L.T("Cache cleared before game start")))
+                    CacheCleaner.Clear(_gameDataFolder, recorder);
+                steps.Add(L.T("cache cleared"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                App.Log(ex);
+                steps.Add(L.F("Error: {0}", ex.Message));
+            }
         }
         if (BackupSavesBeforePlay || _settings.Load().BackupTrayBeforePlay)
         {
@@ -357,11 +376,11 @@ public partial class HealthViewModel : ObservableObject
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                steps.Add(L.F("Sicherung fehlgeschlagen: {0}", ex.Message));
+                steps.Add(L.F("Backup failed: {0}", ex.Message));
             }
         }
 
-        // State of the Mods folder at game start, for "Was hat sich seit dem letzten Spielen geändert?".
+        // State of the Mods folder at game start, for "What changed since the last time I played?".
         if (_main.ModsPath is { } modsPath)
         {
             var mods = _main.CurrentMods;
@@ -376,12 +395,13 @@ public partial class HealthViewModel : ObservableObject
         string? error = GameLauncher.Launch();
         if (error is not null)
         {
-            await _dialogs.ShowAsync(L.T("Spiel starten"), error);
+            await _dialogs.ShowAsync(L.T("Start game"), error);
             return;
         }
 
         _main.History.Refresh(selectNewest: true);
-        _main.StatusMessage = L.T("Sims 4 wird gestartet") + (steps.Count > 0 ? $" ({string.Join(", ", steps)})" : "") + L.T(". Viel Spaß!");
+        _main.StatusMessage = L.T("Starting The Sims 4") + (steps.Count > 0 ? $" ({string.Join(", ", steps)})" : "") + L.T(". Have fun!") +
+            (Core.Health.ModBudget.ScriptHeadsUp(Core.Health.ModBudget.Count(_main.CurrentMods).Scripts) is { } scriptNote ? " " + scriptNote : "");
         IsPlaying = true;
         try
         {
@@ -398,8 +418,8 @@ public partial class HealthViewModel : ObservableObject
         {
             var newLogs = Core.Diagnostics.ErrorLogAnalyzer.FindLogFiles(_gameDataFolder, _main.ModsPath).Where(f => !logsBefore.Contains(f)).ToList();
             _main.StatusMessage = newLogs.Count == 0
-                ? L.T("Spiel beendet – keine neuen Fehler.")
-                : L.F("Spiel beendet – {0} neue(s) Fehlerprotokoll(e). Details im Tab „Diagnose“.", newLogs.Count);
+                ? L.T("Game closed – no new errors.")
+                : L.F("Game closed – {0} new error log(s). Details in the “Diagnostics” tab.", newLogs.Count);
         }
     }
 
@@ -408,8 +428,8 @@ public partial class HealthViewModel : ObservableObject
     [RelayCommand]
     private void ExportModList()
     {
-        string? path = _dialogs.PickSaveFile(L.T("Mod-Liste exportieren"), "Textdatei (Discord, Foren)|*.txt|CSV-Tabelle (Excel)|*.csv",
-            L.F("Sims4-Modliste {0:yyyy-MM-dd}.txt", DateTime.Now));
+        string? path = _dialogs.PickSaveFile(L.T("Export mod list"), L.T("Text file (Discord, forums)|*.txt|CSV table (Excel)|*.csv"),
+            L.F("Sims4-modlist {0:yyyy-MM-dd}.txt", DateTime.Now));
         if (path is null)
             return;
 
@@ -417,19 +437,36 @@ public partial class HealthViewModel : ObservableObject
         try
         {
             ModListExporter.Write(_main.CurrentMods, path, format, _report?.GameVersion);
-            _main.StatusMessage = L.F("Mod-Liste exportiert: {0}", path);
+            _main.StatusMessage = L.F("Mod list exported: {0}", path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _main.StatusMessage = L.F("Export fehlgeschlagen: {0}", ex.Message);
+            _main.StatusMessage = L.F("Export failed: {0}", ex.Message);
         }
     }
 
     [RelayCommand]
     private void CopyModList()
     {
-        Clipboard.SetText(ModListExporter.Render(_main.CurrentMods, ModListFormat.Text, _report?.GameVersion));
-        _main.StatusMessage = L.T("Mod-Liste in die Zwischenablage kopiert – z. B. zum Einfügen in Discord oder ein Forum.");
+        string text = ModListExporter.Render(_main.CurrentMods, ModListFormat.Text, _report?.GameVersion);
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Clipboard.SetText(text);
+                break;
+            }
+            catch (System.Runtime.InteropServices.COMException) when (attempt < 4)
+            {
+                System.Threading.Thread.Sleep(50); // clipboard briefly locked by another app
+            }
+            catch (System.Runtime.InteropServices.COMException ex)
+            {
+                _main.StatusMessage = L.F("Export failed: {0}", ex.Message);
+                return;
+            }
+        }
+        _main.StatusMessage = L.T("Mod list copied to the clipboard – e.g. to paste into Discord or a forum.");
     }
 
     /// <summary>
@@ -443,12 +480,12 @@ public partial class HealthViewModel : ObservableObject
         var annotated = _main.CurrentMods.Where(m => _main.Notes.Get(m.Id) is { IsEmpty: false }).ToList();
         if (annotated.Count == 0)
         {
-            _main.StatusMessage = L.T("Noch keine Mods mit eigenen Notizen, Tags, Gründen oder Gruppen.");
+            _main.StatusMessage = L.T("No mods with your own notes, tags, reasons or groups yet.");
             return;
         }
 
-        string? path = _dialogs.PickSaveFile(L.T("Notizen exportieren"), "Textdatei|*.txt|CSV-Tabelle (Excel)|*.csv",
-            L.F("Sims4-Notizen {0:yyyy-MM-dd}.txt", DateTime.Now));
+        string? path = _dialogs.PickSaveFile(L.T("Export notes"), L.T("Text file|*.txt|CSV table (Excel)|*.csv"),
+            L.F("Sims4-notes {0:yyyy-MM-dd}.txt", DateTime.Now));
         if (path is null)
             return;
 
@@ -456,11 +493,11 @@ public partial class HealthViewModel : ObservableObject
         try
         {
             ModNotesReportExporter.Write(_main.CurrentMods, _main.Notes.AllNotes, path, format);
-            _main.StatusMessage = L.F("Notizen exportiert: {0}", path);
+            _main.StatusMessage = L.F("Notes exported: {0}", path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _main.StatusMessage = L.F("Export fehlgeschlagen: {0}", ex.Message);
+            _main.StatusMessage = L.F("Export failed: {0}", ex.Message);
         }
     }
 }
@@ -480,5 +517,5 @@ public sealed class HealthIssueViewModel
 
     /// <summary>First affected paths for the expandable list (the full list can be huge).</summary>
     public IReadOnlyList<string> PathPreview => Model.Paths.Take(50).ToList();
-    public string PathsHeader => Model.Paths.Count > 50 ? L.F("Betroffen: {0} (die ersten 50)", Model.Paths.Count) : L.F("Betroffen: {0}", Model.Paths.Count);
+    public string PathsHeader => Model.Paths.Count > 50 ? L.F("Affected: {0} (the first 50)", Model.Paths.Count) : L.F("Affected: {0}", Model.Paths.Count);
 }

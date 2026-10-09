@@ -151,6 +151,9 @@ public static class PackageMerger
         byte[] manifestBytes = BuildManifest(manifest);
         entries.Add(PackageWriteEntry.FromBytes(ManifestKey, manifestBytes, (uint)manifestBytes.Length, DbpfReader.CompressionNone));
         DbpfWriter.Write(destination, entries);
+        int written = DbpfReader.TryReadIndex(destination)?.Count ?? -1; // re-read what was just written
+        if (written != entries.Count)
+            throw new InvalidDataException(Localization.L.F("Verification failed: {0} resources written instead of {1}.", written, entries.Count));
         return new MergeResult(inputs.Count, entries.Count - 1, duplicates, new FileInfo(destination).Length);
     }
 

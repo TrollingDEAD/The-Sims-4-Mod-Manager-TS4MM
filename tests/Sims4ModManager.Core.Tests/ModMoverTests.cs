@@ -98,7 +98,7 @@ public class ModMoverTests : IDisposable
 
         var journal = new ChangeJournal(Path.Combine(_root, "journal"));
         using var recorder = journal.Begin("move");
-        var result = ModMover.Move(mod, _mods, Path.Combine("Skript-Mods", "Sub"), recorder);
+        var result = ModMover.Move(mod, _mods, Path.Combine("Script mods", "Sub"), recorder);
 
         Assert.False(result.Success);
         Assert.True(File.Exists(Path.Combine(_mods, "mc_cmd_center.ts4script"))); // untouched

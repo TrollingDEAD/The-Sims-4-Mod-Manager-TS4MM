@@ -77,7 +77,7 @@ public static class DbpfWriter
             }
 
             if (output.Position > MaxPackageBytes)
-                throw new InvalidDataException(Localization.L.T("Das Package würde größer als 4 GB – so große Packages kann das Spiel nicht lesen."));
+                throw new InvalidDataException(Localization.L.T("The package would be larger than 4 GB – the game cannot read packages that large."));
 
             // Index: flags = 0 (every field stored per entry).
             long indexPosition = output.Position;
@@ -119,7 +119,7 @@ public static class DbpfWriter
 
     internal static IReadOnlyList<PackageResource> ReadIndexOrThrow(string path) =>
         DbpfReader.TryReadIndex(path)
-        ?? throw new InvalidDataException(Localization.L.F("{0} ist kein lesbares Package.", Path.GetFileName(path)));
+        ?? throw new InvalidDataException(Localization.L.F("{0} is not a readable package.", Path.GetFileName(path)));
 
     private static byte[] ReadHeader(string path)
     {
@@ -146,7 +146,7 @@ public static class DbpfWriter
         {
             int read = input.Read(buffer, 0, (int)Math.Min(buffer.Length, count));
             if (read == 0)
-                throw new EndOfStreamException(Localization.L.T("Package ist kürzer als sein Index angibt."));
+                throw new EndOfStreamException(Localization.L.T("The package is shorter than its index says."));
             output.Write(buffer, 0, read);
             count -= read;
         }

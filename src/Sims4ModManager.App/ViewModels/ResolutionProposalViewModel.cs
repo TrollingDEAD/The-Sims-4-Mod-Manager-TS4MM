@@ -18,7 +18,7 @@ public sealed class ResolutionProposalViewModel
             && loadOrderRanks.TryGetValue(proposal.Change.File.AbsolutePath, out int changeRank)
             && changeRank < keepRank)
         {
-            LoadOrderNote = L.F("Nach der tatsächlichen Ladereihenfolge gewinnt heute eigentlich {0}, nicht {1}.",
+            LoadOrderNote = L.F("By the actual load order, {0} currently wins, not {1}.",
                 ConflictResolver.Label(proposal.Change), ConflictResolver.Label(proposal.Keep));
         }
     }
@@ -39,19 +39,19 @@ public sealed class ResolutionProposalViewModel
     /// <summary>Rewrites a package (as opposed to only renaming a file).</summary>
     public bool EditsPackage => Model.Action == ResolutionAction.RemoveResources;
 
-    public string BadgeLabel => IsSafe ? L.T("sicher") : IsRecommended ? L.T("empfohlen") : L.T("Alternative");
+    public string BadgeLabel => IsSafe ? L.T("safe") : IsRecommended ? L.T("recommended") : L.T("Alternative");
 
     public string ActionTooltip => EditsPackage
-        ? L.T("Schreibt das Package ohne die umstrittenen Ressourcen neu. Die Originaldatei wird vorher gesichert (Verlauf).")
-        : L.T("Benennt die Datei in .disabled um – sie bleibt erhalten und kann jederzeit wieder aktiviert werden.");
+        ? L.T("Rewrites the package without the contested resources. The original file is backed up first (history).")
+        : L.T("Renames the file to .disabled – it is kept and can be enabled again at any time.");
 
     internal static string FormatKind(ResolutionKind kind) => kind switch
     {
-        ResolutionKind.DuplicateFile => L.T("Doppelt installierte Dateien"),
-        ResolutionKind.OlderVersion => L.T("Ältere Versionen"),
-        ResolutionKind.QualityVariant => L.T("NonHQ-Varianten neben HQ"),
-        ResolutionKind.ContainedInOtherFile => L.T("Bereits in MERGED-Sets enthalten"),
-        ResolutionKind.ScriptOverlap => L.T("Skript-Überschneidungen"),
-        _ => L.T("Überschreibungen")
+        ResolutionKind.DuplicateFile => L.T("Files installed twice"),
+        ResolutionKind.OlderVersion => L.T("Older versions"),
+        ResolutionKind.QualityVariant => L.T("Non-HQ variants next to HQ"),
+        ResolutionKind.ContainedInOtherFile => L.T("Already contained in MERGED sets"),
+        ResolutionKind.ScriptOverlap => L.T("Script overlaps"),
+        _ => L.T("Overrides")
     };
 }

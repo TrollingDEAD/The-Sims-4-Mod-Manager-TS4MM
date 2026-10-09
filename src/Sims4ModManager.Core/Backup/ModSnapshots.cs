@@ -42,12 +42,12 @@ public sealed record SnapshotDiff(
     public int Total => Added.Count + Removed.Count + Changed.Count + Enabled.Count + Disabled.Count + Moved.Count;
 }
 
-/// <summary>Snapshots in %AppData%\Sims4ModManager\snapshots for "Was hat sich geändert?".</summary>
+/// <summary>Snapshots in %AppData%\Sims4ModManager\snapshots for "What has changed?".</summary>
 public sealed class ModSnapshotStore
 {
     public const int DefaultKeep = 30;
-    public const string ReasonDaily = "Tagesstand";
-    public const string ReasonPlay = "Spielstart";
+    public const string ReasonDaily = "Daily state";
+    public const string ReasonPlay = "Game start";
 
     public ModSnapshotStore(string? root = null)
     {

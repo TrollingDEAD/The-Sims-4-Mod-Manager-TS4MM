@@ -22,23 +22,23 @@ public static class TrayHousekeeping
                 if (TrayInstaller.IsArchive(file))
                 {
                     issues.Add(new PlacementIssue(PlacementIssueKind.ArchiveNotExtracted, file, null,
-                        L.F("Nicht entpackter Download im Tray-Ordner: {0} – auswählen und „Archiv installieren“ klicken.", name)));
+                        L.F("Unextracted download in the Tray folder: {0} – select it and click “Install archive”.", name)));
                 }
                 else if (ModFileNaming.IsManagedModFile(name))
                 {
                     issues.Add(new PlacementIssue(PlacementIssueKind.ModFileInTray, file,
                         modsPath is null ? null : Path.Combine(modsPath, ModFileNaming.GetEffectiveFileName(name)),
-                        L.F("{0} ist eine Mod-Datei und gehört in den Mods-Ordner – im Tray-Ordner wird sie ignoriert.", name)));
+                        L.F("{0} is a mod file and belongs in the Mods folder – it is ignored in the Tray folder.", name)));
                 }
                 else if (TrayFileName.HasTrayExtension(name) && !TrayFileName.TryParse(name, out _))
                 {
                     issues.Add(new PlacementIssue(PlacementIssueKind.RenamedTrayFile, file, null,
-                        L.F("{0}: Tray-Dateiname wurde verändert – das Spiel erkennt die Datei so nicht.", name)));
+                        L.F("{0}: Tray file name was changed – the game does not recognize the file like this.", name)));
                 }
                 else if (inSubfolder && TrayFileName.HasTrayExtension(name))
                 {
                     issues.Add(new PlacementIssue(PlacementIssueKind.TrayFileInSubfolder, file, Path.Combine(trayPath, name),
-                        L.F("{0} liegt im Unterordner „{1}“ – die Bibliothek liest nur den Tray-Ordner selbst.", name, Path.GetRelativePath(trayPath, Path.GetDirectoryName(file)!))));
+                        L.F("{0} is in the subfolder “{1}” – the library only reads the Tray folder itself.", name, Path.GetRelativePath(trayPath, Path.GetDirectoryName(file)!))));
                 }
             }
         }
@@ -52,12 +52,12 @@ public static class TrayHousekeeping
                 {
                     issues.Add(new PlacementIssue(PlacementIssueKind.TrayFileInMods, file,
                         trayPath is null ? null : Path.Combine(trayPath, name),
-                        L.F("{0} ist eine Tray-Datei (Bibliothek) und gehört in den Tray-Ordner – im Mods-Ordner wird sie ignoriert.", name)));
+                        L.F("{0} is a Tray file (library) and belongs in the Tray folder – it is ignored in the Mods folder.", name)));
                 }
                 else if (TrayInstaller.IsArchive(file))
                 {
                     issues.Add(new PlacementIssue(PlacementIssueKind.ArchiveNotExtracted, file, null,
-                        L.F("Nicht entpackter Download im Mods-Ordner: {0} – auswählen und „Archiv installieren“ klicken.", Path.GetRelativePath(modsPath, file))));
+                        L.F("Unextracted download in the Mods folder: {0} – select it and click “Install archive”.", Path.GetRelativePath(modsPath, file))));
                 }
             }
         }
@@ -73,14 +73,14 @@ public static class TrayHousekeeping
     public static string? TryFix(PlacementIssue issue, Backup.ChangeRecorder recorder)
     {
         if (issue.SuggestedTarget is null)
-            return L.F("{0}: kann nicht automatisch verschoben werden.", Path.GetFileName(issue.Path));
+            return L.F("{0}: cannot be moved automatically.", Path.GetFileName(issue.Path));
 
         try
         {
             if (File.Exists(issue.SuggestedTarget))
             {
                 if (!TrayInstaller.FilesEqual(issue.Path, issue.SuggestedTarget))
-                    return L.F("{0}: am Ziel existiert bereits eine andere Datei mit diesem Namen.", Path.GetFileName(issue.Path));
+                    return L.F("{0}: another file with this name already exists at the target.", Path.GetFileName(issue.Path));
 
                 recorder.Delete(issue.Path); // identical copy already in place - keep the misplaced one in the backup
                 return null;

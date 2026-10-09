@@ -65,14 +65,14 @@ public static partial class GameContentAnalyzer
 
     public static string Label(ReplacementKind kind) => kind switch
     {
-        ReplacementKind.CasPart => L.T("CAS-Teile"),
-        ReplacementKind.Object => L.T("Objekte"),
-        ReplacementKind.Build => L.T("Bauelemente"),
+        ReplacementKind.CasPart => L.T("CAS parts"),
+        ReplacementKind.Object => L.T("Objects"),
+        ReplacementKind.Build => L.T("Build items"),
         ReplacementKind.Mesh => L.T("Meshes"),
-        ReplacementKind.Texture => L.T("Texturen"),
-        ReplacementKind.Slider => L.T("Slider"),
+        ReplacementKind.Texture => L.T("Textures"),
+        ReplacementKind.Slider => L.T("Sliders"),
         ReplacementKind.Tuning => L.T("Tuning"),
-        _ => L.T("Sonstiges")
+        _ => L.T("Other")
     };
 
     public static ReplacementKind KindOf(uint type)

@@ -45,10 +45,10 @@ public sealed partial class ModDetailsViewModel : ObservableObject
 
     public string Title => Mod.DisplayName;
     public string CategoryLabel => _main.Catalog.CategoryLabelOf(Mod.Model);
-    public string CreatorLabel => _main.Catalog.CreatorOf(Mod.Model) ?? L.T("unbekannt");
+    public string CreatorLabel => _main.Catalog.CreatorOf(Mod.Model) ?? L.T("unknown");
     public string LocationLabel => Mod.Model.Collection.Length == 0
-        ? L.T("direkt im Mods-Ordner")
-        : L.F("Sammelordner „{0}“", Mod.Model.Collection);
+        ? L.T("directly in the Mods folder")
+        : L.F("collection folder “{0}”", Mod.Model.Collection);
 
     public string CatalogLabel
     {
@@ -58,10 +58,10 @@ public sealed partial class ModDetailsViewModel : ObservableObject
             var parts = new List<string>();
             string? name = infos.Select(i => i.Name).FirstOrDefault(n => n is not null);
             if (name is not null && !string.Equals(name, Mod.DisplayName, StringComparison.CurrentCultureIgnoreCase))
-                parts.Add(L.F("Im Spiel: „{0}“", name));
+                parts.Add(L.F("In game: “{0}”", name));
             int items = infos.Sum(i => i.ItemCount);
             if (items > 1)
-                parts.Add(L.F("{0} Varianten", items));
+                parts.Add(L.F("{0} variants", items));
             uint ages = infos.Aggregate(0u, (acc, i) => acc | i.AgeGender);
             if (ages != 0)
                 parts.Add($"{ContentCategories.AgeLabel(ages)} · {ContentCategories.GenderLabel(ages)}");
@@ -70,7 +70,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject
     }
 
     public IReadOnlyList<string> Files => Mod.Model.Files
-        .Select(f => $"{f.RelativePathInMod}  ({Formatting.Size(f.SizeBytes)}{(f.IsEnabled ? "" : ", " + L.T("deaktiviert"))})")
+        .Select(f => $"{f.RelativePathInMod}  ({Formatting.Size(f.SizeBytes)}{(f.IsEnabled ? "" : ", " + L.T("disabled"))})")
         .ToList();
 
     public bool CanMakeCollection => Mod.Model.IsFolder && !Mod.Model.ContainsScript;
@@ -96,6 +96,8 @@ public sealed partial class ModDetailsViewModel : ObservableObject
         IsMoveMenuOpen = false;
         await _main.MoveModToCollectionAsync(Mod.Model, target ?? MoveTargetText);
         MoveTargetText = string.Empty;
+        if (IsDirty)
+            SaveNotes();
         _main.ModDetails = new ModDetailsViewModel(_main, _notes, Mod);
     }
 
@@ -106,7 +108,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject
 
     public bool HasGameLabel => GameLabel.Length > 0;
 
-    // --- Package contents ("Inhalt") -----------------------------------------------------------
+    // --- Package contents ("Contents") -----------------------------------------------------------
 
     public IReadOnlyList<ModFileInfo> PackageFiles => Mod.Model.Files.Where(f => f.Kind == ModFileKind.Package).ToList();
     public bool HasPackages => PackageFiles.Count > 0;
@@ -133,16 +135,16 @@ public sealed partial class ModDetailsViewModel : ObservableObject
             if (SelectedPackage is null || Inspection is not { } i)
                 return string.Empty;
             if (SelectedPackage.IsUnreadable)
-                return L.T("Das Package ist nicht lesbar (beschädigt oder kein Sims 4-Package).");
-            var parts = new List<string> { L.F("{0} Ressourcen, {1}", i.ResourceCount, Formatting.Size(SelectedPackage.SizeBytes)) };
+                return L.T("The package cannot be read (damaged or not a Sims 4 package).");
+            var parts = new List<string> { L.F("{0} resources, {1}", i.ResourceCount, Formatting.Size(SelectedPackage.SizeBytes)) };
             if (i.IsEmpty)
-                parts.Add(L.T("leer – das Package bewirkt im Spiel nichts"));
+                parts.Add(L.T("empty – the package does nothing in the game"));
             if (CanUnmerge)
-                parts.Add(L.F("zusammengeführt aus {0} Dateien", PackageMerger.TryReadManifest(SelectedPackage.AbsolutePath)?.Count ?? 0));
+                parts.Add(L.F("merged from {0} files", PackageMerger.TryReadManifest(SelectedPackage.AbsolutePath)?.Count ?? 0));
             if (i.DuplicateEntries > 0)
-                parts.Add(L.F("{0} doppelte Einträge", i.DuplicateEntries));
+                parts.Add(L.F("{0} duplicate entries", i.DuplicateEntries));
             if (i.UncompressedCount > 0)
-                parts.Add(L.F("{0} unkomprimiert ({1})", i.UncompressedCount, Formatting.Size(i.UncompressedBytes)));
+                parts.Add(L.F("{0} uncompressed ({1})", i.UncompressedCount, Formatting.Size(i.UncompressedBytes)));
             return string.Join(" · ", parts);
         }
     }
@@ -150,7 +152,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject
     public bool CanOptimize => Inspection?.CanOptimize == true && SelectedPackage?.IsEnabled == true;
     public bool CanUnmerge => SelectedPackage is not null && PackageMerger.IsMerged(SelectedPackage.Resources);
 
-    public string OptimizeHint => Inspection is { CanOptimize: false } ? L.T("Nichts zu optimieren.") : string.Empty;
+    public string OptimizeHint => Inspection is { CanOptimize: false } ? L.T("Nothing to optimize.") : string.Empty;
 
     [RelayCommand]
     private Task OptimizeAsync() => SelectedPackage is { } file ? _main.OptimizePackageAsync(file) : Task.CompletedTask;
@@ -185,25 +187,24 @@ public sealed partial class ModDetailsViewModel : ObservableObject
     [RelayCommand]
     private void SaveNotes()
     {
-        var note = new ModNote
-        {
-            Note = Note.Trim(),
-            Tags = Tags.Split(',', ';').Select(t => t.Trim()).ToList(),
-            DownloadUrl = DownloadUrl.Trim(),
-            CreatorUrl = CreatorUrl.Trim(),
-            Reason = Reason.Trim(),
-            Group = Group.Trim()
-        };
+        // Start from the stored note so fields not edited here (e.g. IsFavorite) are preserved.
+        var note = _notes.Get(Mod.Id) ?? new ModNote();
+        note.Note = Note.Trim();
+        note.Tags = Tags.Split(',', ';').Select(t => t.Trim()).ToList();
+        note.DownloadUrl = DownloadUrl.Trim();
+        note.CreatorUrl = CreatorUrl.Trim();
+        note.Reason = Reason.Trim();
+        note.Group = Group.Trim();
         try
         {
             _notes.Set(Mod.Id, note);
             IsDirty = false;
             Mod.SetNote(note);
-            _main.StatusMessage = L.F("Notizen zu „{0}“ gespeichert.", Mod.DisplayName);
+            _main.StatusMessage = L.F("Notes on “{0}” saved.", Mod.DisplayName);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _main.StatusMessage = L.F("Notizen konnten nicht gespeichert werden: {0}", ex.Message);
+            _main.StatusMessage = L.F("Notes could not be saved: {0}", ex.Message);
         }
     }
 
@@ -213,7 +214,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject
         if (Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
         else
-            _main.StatusMessage = L.T("Bitte einen vollständigen Link (https://…) eingeben.");
+            _main.StatusMessage = L.T("Please enter a complete link (https://…).");
     }
 
     [RelayCommand]

@@ -38,13 +38,13 @@ public static class ScriptSafetyScanner
 
     private static readonly (string Token, ScriptRisk Risk, string Description)[] Rules =
     {
-        ("subprocess", ScriptRisk.Suspicious, L.T("kann andere Programme starten (subprocess)")),
-        ("ShellExecute", ScriptRisk.Suspicious, L.T("kann andere Programme starten (ShellExecute)")),
-        ("ctypes", ScriptRisk.Suspicious, L.T("ruft Windows-Systemfunktionen direkt auf (ctypes)")),
-        ("winreg", ScriptRisk.Suspicious, L.T("liest oder schreibt die Windows-Registry (winreg)")),
-        ("urlopen", ScriptRisk.Notice, L.T("greift auf das Internet zu (z. B. für Update-Prüfungen)")),
-        ("urlretrieve", ScriptRisk.Suspicious, L.T("lädt Dateien aus dem Internet herunter")),
-        ("socket", ScriptRisk.Notice, L.T("öffnet Netzwerkverbindungen")),
+        ("subprocess", ScriptRisk.Suspicious, L.T("can start other programs (subprocess)")),
+        ("ShellExecute", ScriptRisk.Suspicious, L.T("can start other programs (ShellExecute)")),
+        ("ctypes", ScriptRisk.Suspicious, L.T("calls Windows system functions directly (ctypes)")),
+        ("winreg", ScriptRisk.Suspicious, L.T("reads or writes the Windows registry (winreg)")),
+        ("urlopen", ScriptRisk.Notice, L.T("accesses the internet (e.g. for update checks)")),
+        ("urlretrieve", ScriptRisk.Suspicious, L.T("downloads files from the internet")),
+        ("socket", ScriptRisk.Notice, L.T("opens network connections")),
     };
 
     public static IReadOnlyList<ScriptScanResult> Scan(IEnumerable<ModEntry> mods)
@@ -75,7 +75,7 @@ public static class ScriptSafetyScanner
             {
                 string ext = Path.GetExtension(entry.FullName);
                 if (ExecutableExtensions.Contains(ext))
-                    findings.Add(new ScriptFinding(ScriptRisk.Dangerous, L.F("enthält die ausführbare Datei „{0}“ – Sims-Mods brauchen so etwas nie", entry.FullName)));
+                    findings.Add(new ScriptFinding(ScriptRisk.Dangerous, L.F("contains the executable file “{0}” – Sims mods never need this", entry.FullName)));
 
                 if (!ext.Equals(".py", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".pyc", StringComparison.OrdinalIgnoreCase))
                     continue;
@@ -94,7 +94,7 @@ public static class ScriptSafetyScanner
             foreach (var (token, risk, description) in Rules.Where(r => tokensFound.Contains(r.Token)))
                 findings.Add(new ScriptFinding(risk, description));
             if (decodes && executes)
-                findings.Add(new ScriptFinding(ScriptRisk.Dangerous, L.T("entschlüsselt Code zur Laufzeit und führt ihn aus – typisch für versteckten Schadcode")));
+                findings.Add(new ScriptFinding(ScriptRisk.Dangerous, L.T("decodes code at runtime and runs it – typical for hidden malicious code")));
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {

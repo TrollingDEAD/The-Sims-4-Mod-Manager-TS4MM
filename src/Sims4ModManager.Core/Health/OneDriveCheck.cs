@@ -56,11 +56,11 @@ public static class OneDriveCheck
                 Id = "onedrive-cloud-only",
                 Category = "OneDrive",
                 Severity = HealthSeverity.Error,
-                Title = L.T("Mods nur in der Cloud"),
-                Description = L.F("{0} Mod-Datei(en) liegen nur in OneDrive und nicht auf dem PC – das Spiel kann sie nicht laden. ", cloudOnly.Count) +
-                              L.T("„Immer auf diesem Gerät behalten“ lädt sie herunter und hält sie lokal."),
+                Title = L.T("Mods only in the cloud"),
+                Description = L.F("{0} mod file(s) are only in OneDrive and not on the PC – the game cannot load them. ", cloudOnly.Count) +
+                              L.T("“Always keep on this device” downloads them and keeps them local."),
                 Paths = cloudOnly,
-                FixLabel = L.T("Auf diesem Gerät behalten"),
+                FixLabel = L.T("Always keep on this device"),
                 Fix = _ => PinLocally(modsPath)
             };
         }
@@ -70,10 +70,10 @@ public static class OneDriveCheck
             Id = "onedrive-sync",
             Category = "OneDrive",
             Severity = HealthSeverity.Warning,
-            Title = L.T("Sims 4-Ordner liegt in OneDrive"),
-            Description = L.T("OneDrive synchronisiert den Sims 4-Ordner. Das verursacht laut EA-Forum häufig nicht geladene Mods, gesperrte Dateien ") +
-                          L.T("und volle Cloud-Speicher. Empfehlung: Dokumente-Ordner aus der OneDrive-Sicherung nehmen oder den Sims 4-Ordner ") +
-                          L.T("„Immer auf diesem Gerät behalten“ und Sicherungen stattdessen hier im Tool anlegen."),
+            Title = L.T("Sims 4 folder is in OneDrive"),
+            Description = L.T("OneDrive syncs the Sims 4 folder. According to the EA forums this often causes mods not loading, locked files ") +
+                          L.T("and full cloud storage. Recommendation: exclude the Documents folder from the OneDrive backup or set the Sims 4 folder to ") +
+                          L.T("“Always keep on this device” and create backups here in the tool instead."),
             Paths = new[] { gameDataFolder }
         };
     }
@@ -91,7 +91,7 @@ public static class OneDriveCheck
             process?.WaitForExit(120_000);
             return process is { ExitCode: 0 }
                 ? HealthFixResult.From(1, new List<string>())
-                : HealthFixResult.From(0, new List<string> { L.T("attrib konnte die Dateien nicht anheften.") });
+                : HealthFixResult.From(0, new List<string> { L.T("attrib could not pin the files.") });
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {

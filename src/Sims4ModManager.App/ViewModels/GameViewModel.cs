@@ -14,7 +14,7 @@ using Sims4ModManager.Core.Persistence;
 namespace Sims4ModManager.App.ViewModels;
 
 /// <summary>
-/// The "Spiel" tab: the installed game and its packs, and what the mods do to it - default
+/// The "Game" tab: the installed game and its packs, and what the mods do to it - default
 /// replacements, tuning overrides, recolors whose mesh is missing. Also hands the game index to the
 /// library (required packs, missing CC) and its findings to the overview.
 /// </summary>
@@ -51,9 +51,9 @@ public partial class GameViewModel : ObservableObject
     [ObservableProperty] private string busyText = string.Empty;
     [ObservableProperty] private string installLabel = "–";
     [ObservableProperty] private string indexLabel = "–";
-    [ObservableProperty] private string packsHeader = L.T("Installierte Packs");
-    [ObservableProperty] private string replacementsHeader = L.T("Mods, die Spielinhalte ersetzen");
-    [ObservableProperty] private string missingHeader = L.T("Recolors ohne Mesh");
+    [ObservableProperty] private string packsHeader = L.T("Installed packs");
+    [ObservableProperty] private string replacementsHeader = L.T("Mods that replace game content");
+    [ObservableProperty] private string missingHeader = L.T("Recolors without mesh");
     [ObservableProperty] private bool onlyTuning;
     [ObservableProperty] private bool hasIndex;
     [ObservableProperty] private bool hasMissingMeshes;
@@ -68,22 +68,22 @@ public partial class GameViewModel : ObservableObject
     {
         int version = ++_loadVersion;
         string? folder = InstallFolder;
-        InstallLabel = folder ?? L.T("nicht gefunden – bitte den Spielordner auswählen");
+        InstallLabel = folder ?? L.T("not found – please choose the game folder");
         if (folder is null)
         {
             Index = null;
             HasIndex = false;
-            IndexLabel = L.T("Ohne Spielinstallation lassen sich Default Replacements, fehlende Meshes und benötigte Packs nicht prüfen.");
+            IndexLabel = L.T("Without the game installation, default replacements, missing meshes and required packs cannot be checked.");
             return;
         }
 
         IsBusy = true;
-        BusyText = L.T("Spielindex wird geladen …");
+        BusyText = L.T("Loading game index …");
         try
         {
             if (rebuild)
                 TryDelete(CachePath);
-            var progress = new Progress<double>(p => BusyText = L.F("Spielindex wird aufgebaut … {0:P0}", p));
+            var progress = new Progress<double>(p => BusyText = L.F("Building game index … {0:P0}", p));
             var index = await Task.Run(() => GameIndex.LoadOrBuild(folder, CachePath, progress));
             if (version == _loadVersion)
                 Index = index;
@@ -91,7 +91,7 @@ public partial class GameViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Index = null;
-            IndexLabel = L.F("Spielindex konnte nicht erstellt werden: {0}", ex.Message);
+            IndexLabel = L.F("The game index could not be built: {0}", ex.Message);
         }
         finally
         {
@@ -104,12 +104,12 @@ public partial class GameViewModel : ObservableObject
         HasIndex = Index is not null;
         if (Index is not null)
         {
-            IndexLabel = L.F("{0} Spiel-Packages, {1:N0} Ressourcen, {2:N0} Katalog-Einträge – Stand {3:g}",
+            IndexLabel = L.F("{0} game packages, {1:N0} resources, {2:N0} catalog entries – as of {3:g}",
                 Index.PackageCount, Index.KeyCount, Index.CatalogItemCount, Index.BuiltUtc.ToLocalTime());
             Packs.Clear();
             foreach (var pack in Index.Packs.Skip(1))
                 Packs.Add(pack.DisplayName);
-            PacksHeader = L.F("Installierte Packs ({0})", Packs.Count);
+            PacksHeader = L.F("Installed packs ({0})", Packs.Count);
             IndexReady?.Invoke();
         }
         await AnalyzeModsAsync();
@@ -125,7 +125,7 @@ public partial class GameViewModel : ObservableObject
         var mods = _main.CurrentMods;
         var catalog = _main.Catalog;
         IsBusy = true;
-        BusyText = L.T("Mods werden mit dem Spiel verglichen …");
+        BusyText = L.T("Comparing mods with the game …");
         try
         {
             var (replacements, missing) = await Task.Run(() => (
@@ -140,7 +140,7 @@ public partial class GameViewModel : ObservableObject
             foreach (var mesh in missing)
                 MissingMeshes.Add(new MissingMeshViewModel(mesh));
             HasMissingMeshes = MissingMeshes.Count > 0;
-            MissingHeader = L.F("Recolors ohne Mesh ({0})", MissingMeshes.Count);
+            MissingHeader = L.F("Recolors without mesh ({0})", MissingMeshes.Count);
             HealthIssues = BuildHealthIssues(replacements, missing);
             _main.Health.ShowGameIssues();
             _main.ApplyGameReplacements(replacements);
@@ -160,7 +160,7 @@ public partial class GameViewModel : ObservableObject
             Replacements.Add(new GameReplacementViewModel(replacement, updated));
         HasReplacements = Replacements.Count > 0;
         int tuning = _replacements.Count(r => r.TouchesTuning);
-        ReplacementsHeader = L.F("Mods, die Spielinhalte ersetzen ({0}, davon {1} mit Tuning)", _replacements.Count, tuning);
+        ReplacementsHeader = L.F("Mods that replace game content ({0}, {1} of them with tuning)", _replacements.Count, tuning);
     }
 
     /// <summary>When the game was last updated (from GameVersion.txt), for "older than the update" warnings.</summary>
@@ -179,11 +179,11 @@ public partial class GameViewModel : ObservableObject
             issues.Add(new HealthIssue
             {
                 Id = "missing-mesh",
-                Category = L.T("Spiel"),
+                Category = L.T("Game"),
                 Severity = HealthSeverity.Warning,
-                Title = L.T("Recolors ohne Mesh"),
-                Description = L.F("{0} Recolor(s) verweisen auf ein Mesh, das weder ein Mod noch das Spiel enthält – im Spiel sind sie unsichtbar oder fehlen. ", active.Count) +
-                              L.T("Das passende Mesh beim Ersteller herunterladen (Details im Tab „Spiel“)."),
+                Title = L.T("Recolors without mesh"),
+                Description = L.F("{0} recolor(s) refer to a mesh that neither a mod nor the game contains – in the game they are invisible or missing. ", active.Count) +
+                              L.T("Download the matching mesh from its creator (details in the “Game” tab)."),
                 Paths = active.Select(m => m.File.AbsolutePath).Distinct().ToList()
             });
 
@@ -193,10 +193,10 @@ public partial class GameViewModel : ObservableObject
             issues.Add(new HealthIssue
             {
                 Id = "stale-tuning-override",
-                Category = L.T("Spiel"),
+                Category = L.T("Game"),
                 Severity = HealthSeverity.Warning,
-                Title = L.T("Tuning-Overrides älter als das Spiel-Update"),
-                Description = L.F("{0} Mod(s) überschreiben Spiel-Tuning und sind älter als das letzte Update. Solche Mods verursachen nach Patches am häufigsten Fehler – auf Updates prüfen.", staleTuning.Count),
+                Title = L.T("Tuning overrides older than the game update"),
+                Description = L.F("{0} mod(s) override game tuning and are older than the last update. Such mods cause the most errors after patches – check for updates.", staleTuning.Count),
                 Paths = staleTuning.Select(r => r.File.AbsolutePath).ToList()
             });
 
@@ -205,10 +205,10 @@ public partial class GameViewModel : ObservableObject
             issues.Add(new HealthIssue
             {
                 Id = "default-replacements",
-                Category = L.T("Spiel"),
+                Category = L.T("Game"),
                 Severity = HealthSeverity.Info,
-                Title = L.T("Default Replacements"),
-                Description = L.F("{0} Mod-Datei(en) ersetzen Inhalte des Spiels (Texturen, Meshes, CAS-Teile, Slider). Von zwei Mods, die dasselbe ersetzen, wirkt nur einer.", defaults),
+                Title = L.T("Default replacements"),
+                Description = L.F("{0} mod file(s) replace content of the game (textures, meshes, CAS parts, sliders). If two mods replace the same thing, only one takes effect.", defaults),
                 Paths = replacements.Where(r => !r.TouchesTuning && r.File.IsEnabled).Select(r => r.File.AbsolutePath).ToList()
             });
         return issues;
@@ -219,12 +219,12 @@ public partial class GameViewModel : ObservableObject
     [RelayCommand]
     private async Task ChooseInstallFolderAsync()
     {
-        string? folder = _dialogs.PickFolder(L.T("Sims 4-Installationsordner auswählen (enthält „Data“ und „Game“)"));
+        string? folder = _dialogs.PickFolder(L.T("Select the Sims 4 installation folder (contains “Data” and “Game”)"));
         if (folder is null)
             return;
         if (!Directory.Exists(Path.Combine(folder, "Data")))
         {
-            await _dialogs.ShowAsync(L.T("Spielordner"), L.F("In {0} gibt es keinen Ordner „Data“ – das ist nicht der Installationsordner von Die Sims 4.", folder));
+            await _dialogs.ShowAsync(L.T("Game folder"), L.F("{0} has no “Data” folder – this is not the installation folder of The Sims 4.", folder));
             return;
         }
         _settings.TryUpdate(s => s.GameInstallPath = folder);
@@ -279,13 +279,13 @@ public sealed class GameReplacementViewModel
         Model = replacement;
         // Folder mods can be huge collections ("CC", "Mods"): the file says more than the folder.
         ModName = replacement.Mod.IsFolder ? FileTitle(replacement.File) : replacement.Mod.DisplayName;
-        FileLabel = replacement.Mod.IsFolder ? L.F("in „{0}“", replacement.Mod.DisplayName) : string.Empty;
+        FileLabel = replacement.Mod.IsFolder ? L.F("in “{0}”", replacement.Mod.DisplayName) : string.Empty;
         Summary = replacement.Summary;
         TuningLabel = replacement.TuningNames.Count == 0 ? string.Empty
             : L.T("Tuning: ") + string.Join(", ", replacement.TuningNames.Take(4)) + (replacement.TuningNames.Count > 4 ? " …" : "");
         IsEnabled = replacement.File.IsEnabled;
         IsOutdated = replacement.TouchesTuning && gameUpdatedUtc is { } updated && replacement.File.LastWriteUtc < updated;
-        StatusLabel = !IsEnabled ? L.T("Deaktiviert") : IsOutdated ? L.T("Älter als das Spiel-Update") : string.Empty;
+        StatusLabel = !IsEnabled ? L.T("Disabled") : IsOutdated ? L.T("Older than the game update") : string.Empty;
     }
 
     public GameReplacement Model { get; }
@@ -308,12 +308,12 @@ public sealed class MissingMeshViewModel
     {
         Model = mesh;
         ModName = mesh.Mod.IsFolder ? GameReplacementViewModel.FileTitle(mesh.File) : mesh.Mod.DisplayName;
-        FileLabel = mesh.Mod.IsFolder ? L.F("in „{0}“", mesh.Mod.DisplayName) : string.Empty;
-        Item = mesh.Item.Length > 0 ? mesh.Item : L.T("(ohne Namen)");
+        FileLabel = mesh.Mod.IsFolder ? L.F("in “{0}”", mesh.Mod.DisplayName) : string.Empty;
+        Item = mesh.Item.Length > 0 ? mesh.Item : L.T("(unnamed)");
         MeshLabel = mesh.Mesh.ToString();
         StatusLabel = mesh.Status == MeshStatus.Disabled
-            ? L.F("Mesh ist in einem deaktivierten Mod: {0}", mesh.DisabledProvider?.DisplayName)
-            : L.T("Mesh fehlt – weder in den Mods noch im Spiel");
+            ? L.F("The mesh is in a disabled mod: {0}", mesh.DisabledProvider?.DisplayName)
+            : L.T("Mesh missing – neither in the mods nor in the game");
         // S4S names clones "Creator_Mesh-Creator_itemName_…": the part before the date usually names the mesh.
         SearchTerm = string.Join(" ", Item.Split('_', StringSplitOptions.RemoveEmptyEntries).Where(p => !p.All(char.IsDigit)).Take(3));
     }

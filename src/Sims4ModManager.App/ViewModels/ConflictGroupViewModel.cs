@@ -13,12 +13,12 @@ public sealed class ConflictGroupViewModel
         SeverityLabel = FormatSeverity(group.Severity);
         ModNamesLabel = string.Join(" ↔ ", group.Mods.Select(m => m.DisplayName));
 
-        // e.g. "12 Konflikte: 8× CAS-Teil, 4× Textur (DDS)"
+        // e.g. "12 conflicts: 8× CAS part, 4× texture (DDS)"
         var byType = group.Items
             .GroupBy(i => i.TypeName)
             .OrderByDescending(g => g.Count())
             .Select(g => $"{g.Count()}× {g.Key}");
-        SummaryLabel = L.F("{0} Konflikt(e): {1}", group.Items.Count, string.Join(", ", byType));
+        SummaryLabel = L.F("{0} conflict(s): {1}", group.Items.Count, string.Join(", ", byType));
 
         Items = group.Items.Select(i => new ConflictItemViewModel(i)).ToList();
     }
@@ -32,9 +32,9 @@ public sealed class ConflictGroupViewModel
 
     internal static string FormatSeverity(ConflictSeverity severity) => severity switch
     {
-        ConflictSeverity.High => L.T("Hoch"),
-        ConflictSeverity.Medium => L.T("Mittel"),
-        _ => L.T("Niedrig")
+        ConflictSeverity.High => L.T("High"),
+        ConflictSeverity.Medium => L.T("Medium"),
+        _ => L.T("Low")
     };
 }
 
@@ -44,7 +44,7 @@ public sealed class ConflictItemViewModel
     {
         Severity = item.Severity;
         SeverityLabel = ConflictGroupViewModel.FormatSeverity(item.Severity);
-        SeverityTooltip = L.F("Schwere: {0}", SeverityLabel);
+        SeverityTooltip = L.F("Severity: {0}", SeverityLabel);
         TypeLabel = item.TypeName;
         KeyLabel = item.Label;
     }

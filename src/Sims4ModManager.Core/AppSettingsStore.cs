@@ -37,7 +37,7 @@ public sealed class AppSettings
     /// </summary>
     public bool AllowInstallWhileGameRunning { get; set; }
 
-    /// <summary>Options of the "Spielen" button.</summary>
+    /// <summary>Options of the "Play" button.</summary>
     public bool ClearCacheBeforePlay { get; set; } = true;
     public bool BackupSavesBeforePlay { get; set; }
     public string? PlayProfileName { get; set; }
@@ -58,6 +58,9 @@ public sealed class AppSettings
     public int KeepAutoBackupsPerSlot { get; set; } = 5;
 
     public DateTime? LastAutoBackupUtc { get; set; }
+
+    /// <summary>Last time the newest backup was read back and verified (see BackupVerifier).</summary>
+    public DateTime? LastBackupVerifyUtc { get; set; }
 
     /// <summary>The setup assistant ran (or was dismissed).</summary>
     public bool SetupCompleted { get; set; }
@@ -149,9 +152,12 @@ public sealed class AppSettingsStore
     /// <summary>Loads, modifies and saves in one step so unrelated settings are never overwritten with stale values.</summary>
     public bool TryUpdate(Action<AppSettings> update)
     {
-        var settings = Load();
-        update(settings);
-        return TrySave(settings);
+        lock (JsonFile.LockFor(_filePath))
+        {
+            var settings = Load();
+            update(settings);
+            return TrySave(settings);
+        }
     }
 
     /// <summary>Stores <paramref name="modsPath"/> as the chosen folder and moves it to the top of the recent list.</summary>
@@ -184,17 +190,17 @@ public sealed class AppSettingsStore
         string? detected = _autoDetect();
         string? missingNotice = string.IsNullOrWhiteSpace(saved)
             ? null
-            : L.F("Gespeicherter Mods-Ordner nicht gefunden: {0}.", saved);
+            : L.F("Saved Mods folder not found: {0}.", saved);
 
         if (detected is not null)
         {
             string notice = missingNotice is null
-                ? L.F("Mods-Ordner automatisch erkannt: {0}", detected)
-                : L.F("{0} Stattdessen automatisch erkannt: {1}", missingNotice, detected);
+                ? L.F("Mods folder detected automatically: {0}", detected)
+                : L.F("{0} Detected automatically instead: {1}", missingNotice, detected);
             return new ModsPathResolution(detected, ModsPathSource.AutoDetected, notice);
         }
 
         return new ModsPathResolution(null, ModsPathSource.None,
-            (missingNotice is null ? "" : missingNotice + " ") + L.T("Kein Mods-Ordner gefunden. Bitte manuell auswählen."));
+            (missingNotice is null ? "" : missingNotice + " ") + L.T("No Mods folder found. Please select it manually."));
     }
 }

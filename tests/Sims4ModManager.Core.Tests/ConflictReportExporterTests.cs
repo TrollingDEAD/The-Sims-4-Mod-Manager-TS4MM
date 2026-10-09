@@ -57,7 +57,7 @@ public class ConflictReportExporterTests : IDisposable
         string text = ConflictReportExporter.Render(report, proposals, ModListFormat.Text);
 
         Assert.Contains("Loose.package", text);
-        Assert.Contains("CAS-Teil", text);
+        Assert.Contains("CAS part", text);
         Assert.Contains("Vorschlag:", text);
     }
 

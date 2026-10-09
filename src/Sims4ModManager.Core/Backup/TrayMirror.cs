@@ -5,8 +5,8 @@ namespace Sims4ModManager.Core.Backup;
 public sealed record TrayMirrorResult(int Copied, int Archived, IReadOnlyList<string> Errors);
 
 /// <summary>
-/// Incremental backup of the Tray folder (library): a mirror in backups\tray\Aktuell that only copies new
-/// or changed files. Overwritten and deleted items are moved to "Ältere Stände\&lt;Datum&gt;" first and
+/// Incremental backup of the Tray folder (library): a mirror in backups\tray\Aktuell ("current") that only copies new
+/// or changed files. Overwritten and deleted items are moved to "Ältere Stände\&lt;date&gt;" ("older versions") first and
 /// kept for a number of days - so a household replaced or deleted by mistake can be recovered without
 /// re-zipping gigabytes before every game start.
 /// </summary>
@@ -18,8 +18,8 @@ public sealed class TrayMirror
     }
 
     public string Root { get; }
-    public string CurrentFolder => Path.Combine(Root, "Aktuell");
-    public string OlderFolder => Path.Combine(Root, "Ältere Stände");
+    public string CurrentFolder => Path.Combine(Root, "Aktuell"); // on-disk name kept for compatibility with existing backups
+    public string OlderFolder => Path.Combine(Root, "Ältere Stände"); // on-disk name kept for compatibility
 
     public bool Exists => Directory.Exists(CurrentFolder);
 
@@ -59,6 +59,7 @@ public sealed class TrayMirror
                     archived++;
                 }
                 source.CopyTo(target);
+                FileOperationVerifier.ThrowIfFailed(FileOperationVerifier.CheckWritten(target, source.Length));
                 File.SetLastWriteTimeUtc(target, source.LastWriteTimeUtc);
                 copied++;
             }

@@ -88,7 +88,7 @@ published.
   scripts, sliders, poses, retextures), creator, age and gender from CAS parts. Filterable by
   category/age/gender; results are cached under `cache\`.
 - **Sort**: organizes mods with a preview into collection folders like `CAS - Hair\<Creator>`,
-  `Objects`, or `Skript-Mods` (respecting the game's folder-depth limits; script-mod folders stay
+  `Objects`, or `Script mods` (respecting the game's folder-depth limits; script-mod folders stay
   put). Collection folders carry a `.s4mm-sammlung` marker; every mod inside stays individually
   toggleable and keeps its identity. Your own folders can be marked "as a collection" too.
   Fully undoable via History.
@@ -239,14 +239,16 @@ Windows DPAPI. *(This is separate from the app's own [self-update](#self-updatin
   last game launch — new, removed, changed, (de)activated and moved files.
 - **Global search** (`Ctrl+K`): mods (name, creator, category, notes, tags, in-game names), library
   and saves.
-- **Language**: German or English (EN/DE button in the title bar, restarts to apply). German is the
-  source language; translations live in
-  [`src/Sims4ModManager.Core/Localization/en.json`](src/Sims4ModManager.Core/Localization/en.json).
+- **Language**: English (default) or German (EN/DE button in the title bar or the setup wizard,
+  restarts to apply). English is the source language of every UI text; the German translation is an
+  optional dictionary (English text → German) in
+  [`src/Sims4ModManager.Core/Localization/de.json`](src/Sims4ModManager.Core/Localization/de.json).
+  Texts missing from the dictionary simply stay English.
 - **UI**: Fluent design (WPF-UI) with a dark theme (toggle to light via the title-bar icon,
   remembered), an accent color picker (paint brush icon, eight presets or the Windows accent),
   icons and tooltips throughout, search/filters in the mod list (e.g. "with conflicts", "used in
   library"), a warning icon on conflicted mods, dimmed disabled mods, and a small notification
-  badge on the Updates/Diagnose/Übersicht tab icons when there's something to look at. Shortcuts:
+  badge on the Updates/Diagnostics/Overview tab icons when there's something to look at. Shortcuts:
   `F5` refresh, `Ctrl+F` search, `Enter` in the profile name saves it, double-click a library entry
   to reveal it in Explorer.
 - **Persistence**: settings (`%AppData%\Sims4ModManager\settings.json`: Mods folder, recent
@@ -272,7 +274,7 @@ dotnet run --project src/Sims4ModManager.App
 
 If the window stays blank (broken/virtualized graphics drivers), run without GPU acceleration by
 setting the `S4MM_SOFTWARE_RENDERING=1` environment variable. Unexpected errors are logged to
-`%AppData%\Sims4ModManager\error.log`.
+`%AppData%\Sims4ModManager\error.log` (rotated to `error.log.1` at 1 MB). Only one instance of the app runs at a time.
 
 ### Tests
 

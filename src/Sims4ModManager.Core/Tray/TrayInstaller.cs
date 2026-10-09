@@ -75,6 +75,23 @@ public static class TrayInstaller
 
     private const int MaxArchiveNesting = 3;
 
+    /// <summary>Limits against archive bombs: total unpacked size and number of entries per installation.</summary>
+    internal const long MaxExtractedBytes = 8L * 1024 * 1024 * 1024;
+    internal const int MaxExtractedEntries = 50_000;
+
+    /// <summary>Running totals shared by all (nested) archives of one analysis.</summary>
+    internal sealed class ExtractBudget
+    {
+        public long MaxBytes { get; init; } = MaxExtractedBytes;
+        public int MaxEntries { get; init; } = MaxExtractedEntries;
+        public long Bytes { get; set; }
+        public int Entries { get; set; }
+    }
+
+    private sealed class ExtractLimitException : Exception
+    {
+    }
+
     public static bool IsArchive(string path) => ArchiveExtensions.Contains(Path.GetExtension(path));
 
     /// <summary>
@@ -105,6 +122,10 @@ public static class TrayInstaller
         string staging = Path.Combine(Path.GetTempPath(), "Sims4ModManager", "install-" + Guid.NewGuid().ToString("N"));
         var collected = new List<(string SourceLabel, string SourceName, string FilePath)>();
         var warnings = new List<string>();
+        var budget = new ExtractBudget();
+        bool planCreated = false;
+        try
+        {
 
         foreach (string source in sources)
         {
@@ -120,7 +141,7 @@ public static class TrayInstaller
             }
             else
             {
-                warnings.Add(L.F("Nicht gefunden: {0}", source));
+                warnings.Add(L.F("Not found: {0}", source));
             }
         }
 
@@ -134,12 +155,12 @@ public static class TrayInstaller
 
             if (depth >= MaxArchiveNesting)
             {
-                warnings.Add(L.F("{0}: zu tief verschachteltes Archiv – übersprungen.", label));
+                warnings.Add(L.F("{0}: archive nested too deeply – skipped.", label));
                 return;
             }
 
             string extractDir = Path.Combine(staging, collected.Count + "-" + Guid.NewGuid().ToString("N")[..8]);
-            if (!TryExtract(file, extractDir, label, warnings))
+            if (!TryExtract(file, extractDir, label, warnings, budget))
                 return;
 
             foreach (string extracted in Directory.EnumerateFiles(extractDir, "*", SearchOption.AllDirectories))
@@ -163,7 +184,7 @@ public static class TrayInstaller
                 string target = Path.Combine(trayPath, fileName);
                 string? note = TrayFileName.TryParse(fileName, out _)
                     ? null
-                    : L.T("Dateiname entspricht nicht dem Schema des Spiels (umbenannt?) – wird evtl. nicht erkannt.");
+                    : L.T("File name does not follow the game's scheme (renamed?) – may not be recognized.");
                 entries.Add(CreateEntry(label, InstallTargetKind.Tray, file, target, size, note, plannedTargets, existing: null));
             }
             else if (ModFileNaming.IsManagedModFile(fileName))
@@ -173,7 +194,7 @@ public static class TrayInstaller
                 string target = Path.Combine(folder, effectiveName);
                 existingMods.TryGetValue(effectiveName, out var sameName);
                 entries.Add(CreateEntry(label, InstallTargetKind.Mods, file, target, size,
-                    ModFileNaming.IsDisabled(fileName) ? L.T("War im Download deaktiviert – wird aktiviert installiert.") : null,
+                    ModFileNaming.IsDisabled(fileName) ? L.T("Was disabled in the download – will be installed enabled.") : null,
                     plannedTargets, sameName));
             }
             else
@@ -184,7 +205,7 @@ public static class TrayInstaller
                     Kind = InstallTargetKind.Ignored,
                     Status = InstallStatus.New,
                     SizeBytes = size,
-                    Note = L.T("Keine Sims 4-Datei (z. B. Bild oder Anleitung) – wird nicht installiert.")
+                    Note = L.T("Not a Sims 4 file (e.g. an image or instructions) – will not be installed.")
                 });
             }
         }
@@ -198,15 +219,27 @@ public static class TrayInstaller
             var findings = Diagnostics.ScriptSafetyScanner.ScanArchive(script.StagedPath!);
             var serious = findings.Where(f => f.Risk >= Diagnostics.ScriptRisk.Suspicious).ToList();
             if (serious.Count > 0)
-                warnings.Add(L.F("⚠ {0} {1} – nur installieren, wenn der Mod aus einer vertrauenswürdigen Quelle stammt.", Path.GetFileName(script.StagedPath), string.Join(", ", serious.Select(f => f.Description))));
+                warnings.Add(L.F("⚠ {0} {1} – only install if the mod comes from a trustworthy source.", Path.GetFileName(script.StagedPath), string.Join(", ", serious.Select(f => f.Description))));
         }
 
-        return new InstallPlan
+        var plan = new InstallPlan
         {
             Entries = entries,
             Warnings = warnings,
             StagingDirectory = staging
         };
+        planCreated = true;
+        return plan;
+        }
+        finally
+        {
+            // No plan means nobody will dispose it: do not leave the unpacked files behind.
+            if (!planCreated && Directory.Exists(staging))
+            {
+                try { Directory.Delete(staging, recursive: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* temp folder, best effort */ }
+            }
+        }
     }
 
     /// <summary>
@@ -240,7 +273,10 @@ public static class TrayInstaller
                     Directory.CreateDirectory(Path.GetDirectoryName(entry.TargetPath!)!);
                     string temp = entry.TargetPath + ".installing";
                     File.Copy(entry.StagedPath!, temp, overwrite: true);
+                    long length = new FileInfo(entry.StagedPath!).Length;
+                    FileOperationVerifier.ThrowIfFailed(FileOperationVerifier.CheckWritten(temp, length));
                     File.Move(temp, entry.TargetPath!, overwrite: true);
+                    FileOperationVerifier.ThrowIfFailed(FileOperationVerifier.CheckWritten(entry.TargetPath!, length));
                 }
                 installed++;
             }
@@ -263,12 +299,12 @@ public static class TrayInstaller
             // Two files of the download map to the same target.
             if (FilesEqual(otherStaged, stagedPath))
                 return new InstallEntry { SourceLabel = label, Kind = kind, TargetPath = target, StagedPath = stagedPath, SizeBytes = size,
-                    Status = InstallStatus.AlreadyInstalled, Note = L.T("Doppelt im Download enthalten.") };
+                    Status = InstallStatus.AlreadyInstalled, Note = L.T("Contained twice in the download.") };
 
             // Tray files must keep their name, so a clash cannot be resolved by renaming.
             if (kind == InstallTargetKind.Tray)
                 return new InstallEntry { SourceLabel = label, Kind = kind, TargetPath = target, StagedPath = stagedPath, SizeBytes = size,
-                    Status = InstallStatus.Conflict, Note = L.T("Zwei verschiedene Tray-Dateien mit gleichem Namen im Download – übersprungen.") };
+                    Status = InstallStatus.Conflict, Note = L.T("Two different Tray files with the same name in the download – skipped.") };
 
             target = MakeUnique(target, plannedTargets);
         }
@@ -277,7 +313,7 @@ public static class TrayInstaller
         {
             status = FilesEqual(target, stagedPath) ? InstallStatus.AlreadyInstalled : InstallStatus.Conflict;
             if (status == InstallStatus.Conflict)
-                note = L.T("Eine andere Datei mit diesem Namen existiert bereits – wird nicht überschrieben.");
+                note = L.T("Another file with this name already exists – it will not be overwritten.");
         }
         else if (existing is not null)
         {
@@ -286,8 +322,8 @@ public static class TrayInstaller
             {
                 status = InstallStatus.AlreadyInstalled;
                 note = ModFileNaming.IsDisabled(identical)
-                    ? L.F("Bereits vorhanden, aber deaktiviert: {0}", identical)
-                    : L.F("Bereits vorhanden: {0}", identical);
+                    ? L.F("Already there, but disabled: {0}", identical)
+                    : L.F("Already there: {0}", identical);
             }
         }
 
@@ -338,24 +374,26 @@ public static class TrayInstaller
                 continue; // portraits belong to a household with a different id
 
             if (!extensions.Contains(TrayFileName.TrayItemExtension))
-                yield return L.F("Tray-Eintrag 0x{0:x16}: .trayitem-Datei fehlt – erscheint nicht in der Bibliothek.", instance);
+                yield return L.F("Tray item 0x{0:x16}: .trayitem file missing – does not appear in the library.", instance);
             else if (extensions.Contains("hhi") && !extensions.Contains("householdbinary"))
-                yield return L.F("Haushalt 0x{0:x16}: .householdbinary-Datei fehlt.", instance);
+                yield return L.F("Household 0x{0:x16}: .householdbinary file missing.", instance);
             else if (extensions.Contains("bpi") && !extensions.Contains("blueprint"))
-                yield return L.F("Grundstück 0x{0:x16}: .blueprint-Datei fehlt.", instance);
+                yield return L.F("Lot 0x{0:x16}: .blueprint file missing.", instance);
             else if (extensions.Contains("rmi") && !extensions.Contains("room"))
-                yield return L.F("Raum 0x{0:x16}: .room-Datei fehlt.", instance);
+                yield return L.F("Room 0x{0:x16}: .room file missing.", instance);
         }
     }
 
-    internal static bool TryExtract(string archivePath, string targetDir, string label, List<string> warnings)
+    internal static bool TryExtract(string archivePath, string targetDir, string label, List<string> warnings,
+        ExtractBudget? budget = null)
     {
+        budget ??= new ExtractBudget();
         try
         {
             using var archive = ArchiveFactory.OpenArchive(archivePath, new SharpCompress.Readers.ReaderOptions());
             if (archive.IsEncrypted || archive.Entries.Any(e => e.IsEncrypted))
             {
-                warnings.Add(L.F("{0}: Archiv ist passwortgeschützt – bitte manuell entpacken.", label));
+                warnings.Add(L.F("{0}: archive is password-protected – please extract it manually.", label));
                 return false;
             }
 
@@ -366,6 +404,8 @@ public static class TrayInstaller
             {
                 if (key is null)
                     return;
+                if (++budget.Entries > budget.MaxEntries)
+                    throw new ExtractLimitException();
                 string destination = Path.GetFullPath(Path.Combine(targetDir, key));
                 if (!destination.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                     return; // path traversal ("../") in a malicious archive
@@ -373,7 +413,15 @@ public static class TrayInstaller
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 using var input = open();
                 using var output = File.Create(destination);
-                input.CopyTo(output);
+                var buffer = new byte[81920];
+                int read;
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    budget.Bytes += read;
+                    if (budget.Bytes > budget.MaxBytes)
+                        throw new ExtractLimitException();
+                    output.Write(buffer, 0, read);
+                }
             }
 
             // Solid archives compress all files as one stream: opening entries individually would
@@ -402,11 +450,28 @@ public static class TrayInstaller
                 Write(entry.Key, entry.OpenEntryStream);
             return true;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (ExtractLimitException)
         {
-            warnings.Add(L.F("{0}: Archiv konnte nicht gelesen werden ({1}).", label, ex.Message));
+            DeleteQuietly(targetDir);
+            warnings.Add(L.F("{0}: archive is too large or has too many files – skipped.", label));
             return false;
         }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            DeleteQuietly(targetDir);
+            warnings.Add(L.F("{0}: archive could not be read ({1}).", label, ex.Message));
+            return false;
+        }
+    }
+
+    private static void DeleteQuietly(string directory)
+    {
+        try
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* temp folder, best effort */ }
     }
 
     /// <summary>Existing mod files in Mods by effective file name, to spot downloads that are already installed elsewhere.</summary>

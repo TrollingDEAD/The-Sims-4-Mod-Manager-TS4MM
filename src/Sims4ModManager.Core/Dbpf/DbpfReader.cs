@@ -165,8 +165,8 @@ public static class DbpfReader
         stream.ReadExactly(stored);
         return resource.CompressionType switch
         {
-            RefPack.CompressionType => RefPack.Decompress(stored),
-            CompressionZlib => Inflate(stored),
+            RefPack.CompressionType => RefPack.Decompress(stored, MaxOutputFor(resource)),
+            CompressionZlib => Inflate(stored, MaxOutputFor(resource)),
             _ => stored
         };
     }
@@ -181,19 +181,43 @@ public static class DbpfReader
             foreach (var resource in resources.Distinct().OrderBy(r => r.ChunkOffset))
             {
                 try { result[resource] = ReadResource(stream, resource); }
-                catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException) { /* damaged resource: skip */ }
+                catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or IOException) { /* damaged resource: skip */ }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* locked or vanished: nothing readable */ }
         return result;
     }
 
-    private static byte[] Inflate(byte[] stored)
+    private const long MaxDecompressedSize = 256L * 1024 * 1024;
+
+    /// <summary>Upper bound for a decompressed resource: its declared memory size, capped at 256 MB.</summary>
+    private static long MaxOutputFor(PackageResource resource) =>
+        resource.MemorySize > 0 ? Math.Min(resource.MemorySize, MaxDecompressedSize) : MaxDecompressedSize;
+
+    private static byte[] Inflate(byte[] stored, long maxOutput)
     {
-        using var zlib = new ZLibStream(new MemoryStream(stored), CompressionMode.Decompress);
-        using var output = new MemoryStream();
-        zlib.CopyTo(output);
-        return output.ToArray();
+        try
+        {
+            using var zlib = new ZLibStream(new MemoryStream(stored), CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            var buffer = new byte[81920];
+            int read;
+            while ((read = zlib.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                if (output.Length + read > maxOutput)
+                    throw new InvalidDataException("Decompressed resource exceeds the allowed size.");
+                output.Write(buffer, 0, read);
+            }
+            return output.ToArray();
+        }
+        catch (InvalidDataException)
+        {
+            throw;
+        }
+        catch (IOException ex)
+        {
+            throw new InvalidDataException("Corrupt zlib data.", ex);
+        }
     }
 
     private static string? TryHashResource(FileStream stream, PackageResource resource, bool decompress)
